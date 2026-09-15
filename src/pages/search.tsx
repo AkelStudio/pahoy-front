@@ -3,20 +3,10 @@ import { ChevronLeft, SearchLg } from "@untitledui/icons";
 import { useNavigate, useSearchParams } from "react-router";
 
 import { ServiceCard } from "@/components/application/service-card/service-card";
+import type { Page } from "@/types/common";
+import type { Gig } from "@/types/gig";
 import { api } from "@/utils/api";
-
-interface Gig {
-    id: string;
-    talent: string;
-    name: string;
-    description: string;
-    gig_front_img?: string | null;
-    images_uris?: string[] | null;
-    price: number;
-    is_active: boolean;
-    created_at: string;
-    updated_at: string;
-}
+import { kmToMeters } from "@/utils/coordinates";
 
 const DISTANCE_OPTIONS = [
     { label: "5 km", value: "5" },
@@ -51,14 +41,14 @@ export function Search() {
             try {
                 const params = new URLSearchParams();
                 if (searchText.trim()) {
-                    params.set("search", searchText.trim());
+                    params.set("text", searchText.trim());
                 }
-                params.set("distance", dist);
+                params.set("radiusMeters", String(kmToMeters(dist)));
                 const queryString = params.toString() ? `?${params.toString()}` : "";
-                const response = await api<{ results: Gig[] }>(
-                    `/api/gigs/search/${queryString}`,
+                const response = await api<Page<Gig>>(
+                    `/gigs/search${queryString}`,
                 );
-                setResults(response.results);
+                setResults(response.data);
             } catch {
                 setResults([]);
             } finally {
@@ -216,9 +206,8 @@ export function Search() {
                                 providerName="Proveedor"
                                 isVerified
                                 price={gig.price}
-                                imageUrl={
-                                    gig.gig_front_img || gig.images_uris?.[0] || undefined
-                                }
+                                priceType={gig.priceType}
+                                imageUrl={gig.gigFrontImg || undefined}
                             />
                         ))}
                     </div>

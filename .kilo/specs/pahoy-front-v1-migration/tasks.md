@@ -147,13 +147,15 @@ Legend: **Dep** = prerequisites · **Verify** = required validation before marki
 
 ### T10 — Gigs reads (search, retrieve, my-gigs)
 - **Goal:** All gig read paths on `/v1`.
-- **Files:** `src/pages/home-screen.tsx`, `src/pages/search.tsx`,
-  `src/pages/chambas-screen.tsx`, `src/pages/gig-overview.tsx`,
-  `src/pages/chat-list.tsx`, `src/pages/chat-conversation.tsx`,
-  `src/hooks/use-contract-detail.ts` (gig read).
+- **Files:** `src/pages/search.tsx`, `src/pages/chambas-screen.tsx` (read),
+  `src/pages/gig-overview.tsx` (gig retrieve + my-gigs ownership),
+  `src/pages/chat-list.tsx` (gig-name lookup). `home-screen.tsx` gig read landed in T09.
+  The gig reads inside `chat-conversation.tsx` and `use-contract-detail.ts` are
+  **deferred to T17**: they feed legacy `Contract`/`GigDetail` props and can only
+  move once the contract layer is migrated.
 - **Steps:** envelope `{data,meta}`; camelCase; search `text` + `radiusMeters`
   (km→m); `my-gigs?isActive=`; gig `version` captured for later writes;
-  `talentInfo` new shape.
+  `talentInfo` new shape; drop `rating`/verified badges (OQ-F4).
 - **Dep:** T08.
 - **Verify:** manual search/retrieve/my-gigs; unit test for km→m mapping.
 
@@ -219,7 +221,9 @@ Legend: **Dep** = prerequisites · **Verify** = required validation before marki
 ### T17 — Contract create + accept (idempotency + OCC)
 - **Goal:** Exactly-once proposal and accept.
 - **Files:** `src/components/application/chat/contract-proposal-modal.tsx`,
-  `src/pages/contract-confirmation.tsx`, `src/components/application/chat/contract-card.tsx`.
+  `src/pages/contract-confirmation.tsx`, `src/components/application/chat/contract-card.tsx`,
+  `src/hooks/use-contract-detail.ts` and `src/pages/chat-conversation.tsx`
+  (gig reads deferred here from T10, since they feed the contract layer).
 - **Steps:** create `{gig, price(string), priceType}` + `Idempotency-Key`; follow-up
   message with `contract` id + `messageId`; accept with `If-Match` + a fresh
   `Idempotency-Key` per action (reused on retry); handle 409/412 by refetching and

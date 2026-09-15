@@ -5,32 +5,9 @@ import { Plus } from "@untitledui/icons";
 
 import { ServiceCard } from "@/components/application/service-card/service-card";
 import { Button } from "@/components/base/buttons/button";
+import type { Page } from "@/types/common";
+import type { Gig } from "@/types/gig";
 import { api, ApiError } from "@/utils/api";
-
-// Types
-interface Gig {
-    id: string;
-    talent: string;
-    name: string;
-    description: string;
-    gig_front_img: string | null;
-    gig_secong_img: string | null;
-    gig_third_img: string | null;
-    price: number;
-    price_type: "Fijo" | "Horas";
-    is_active: boolean;
-    rating?: number;
-    review_count?: number;
-    created_at: string;
-    updated_at: string;
-}
-
-interface PaginatedGigResponse {
-    count: number;
-    next: string | null;
-    previous: string | null;
-    results: Gig[];
-}
 
 type TabFilter = "todas" | "activas" | "inactivas";
 
@@ -49,14 +26,14 @@ export function ChambasScreen() {
         try {
             const params =
                 tab === "activas"
-                    ? "?is_active=true"
+                    ? "?isActive=true"
                     : tab === "inactivas"
-                      ? "?is_active=false"
+                      ? "?isActive=false"
                       : "";
-            const response = await api<PaginatedGigResponse>(
-                `/api/gigs/my-gigs/${params}`
+            const response = await api<Page<Gig>>(
+                `/gigs/my-gigs${params}`
             );
-            setGigs(response.results);
+            setGigs(response.data);
         } catch (err) {
             if (err instanceof ApiError && err.status !== 401) {
                 setError("No pudimos cargar tus chambas");
@@ -67,10 +44,11 @@ export function ChambasScreen() {
     };
 
     // Toggle gig active status
+    // TODO(T15): migrate to /v1/gigs/update/:gigId with If-Match + captured version.
     const handleToggleStatus = async (gigId: string, isActive: boolean) => {
         // Optimistic update
         setGigs((prev) =>
-            prev.map((g) => (g.id === gigId ? { ...g, is_active: isActive } : g))
+            prev.map((g) => (g.id === gigId ? { ...g, isActive } : g))
         );
         try {
             await api(`/api/gigs/update/${gigId}/`, {
@@ -81,7 +59,7 @@ export function ChambasScreen() {
             // Revert on failure
             setGigs((prev) =>
                 prev.map((g) =>
-                    g.id === gigId ? { ...g, is_active: !isActive } : g
+                    g.id === gigId ? { ...g, isActive: !isActive } : g
                 )
             );
         }
@@ -230,11 +208,9 @@ export function ChambasScreen() {
                                 name={gig.name}
                                 providerName="Mi chamba"
                                 price={gig.price}
-                                priceType={gig.price_type}
-                                rating={gig.rating}
-                                reviewCount={gig.review_count}
-                                imageUrl={gig.gig_front_img ?? undefined}
-                                status={gig.is_active ? "active" : "inactive"}
+                                priceType={gig.priceType}
+                                imageUrl={gig.gigFrontImg ?? undefined}
+                                status={gig.isActive ? "active" : "inactive"}
                                 onToggleStatus={(isActive) =>
                                     handleToggleStatus(gig.id, isActive)
                                 }

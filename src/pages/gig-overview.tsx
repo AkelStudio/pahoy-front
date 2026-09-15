@@ -5,7 +5,6 @@ import {
     Edit02,
     InfoCircle,
     Star01,
-    ShieldTick,
     MessageChatCircle,
     MarkerPin01,
     XClose,
@@ -17,36 +16,15 @@ import { Carousel } from "@/components/application/carousel/carousel-base";
 import { Button } from "@/components/base/buttons/button";
 import { useCurrentUser } from "@/hooks/use-current-user";
 import { useReverseGeocode } from "@/hooks/use-reverse-geocode";
+import type { Page } from "@/types/common";
+import type { GigRetrieve, GigTalentInfo } from "@/types/gig";
 import { api, ApiError } from "@/utils/api";
 import { formatCoordinates, fromGeoJSON } from "@/utils/coordinates";
+import { formatMoney } from "@/utils/money";
 
 // --- Types ---
 
-interface TalentInfo {
-    first_name: string | null;
-    last_name: string | null;
-    bio: string | null;
-    profile_pic: string | null;
-    location: { type: string; coordinates: [number, number] } | null;
-}
-
-interface Gig {
-    id: string;
-    talent: string;
-    name: string;
-    description: string;
-    gig_front_img?: string | null;
-    gig_secong_img?: string | null;
-    gig_third_img?: string | null;
-    price: number;
-    is_active: boolean;
-    tags: unknown;
-    created_at: string;
-    updated_at: string;
-    price_type: "Fijo" | "Horas";
-    talent_info: TalentInfo;
-}
-
+// Legacy review shape (migrated in T21); `/v1` drops author names.
 interface Review {
     id: string;
     contract_id: string;
@@ -66,7 +44,7 @@ export function GigOverview() {
     const { id } = useParams<{ id: string }>();
     const { user: currentUser, isLoading: isLoadingUser } = useCurrentUser();
 
-    const [gig, setGig] = useState<Gig | null>(null);
+    const [gig, setGig] = useState<GigRetrieve | null>(null);
     const [reviews, setReviews] = useState<Review[]>([]);
     const [isLoading, setIsLoading] = useState(true);
     const [error, setError] = useState(false);
@@ -85,7 +63,7 @@ export function GigOverview() {
         setIsLoading(true);
         try {
             const [gigData, reviewData] = await Promise.all([
-                api<Gig>(`/api/gigs/retrieve/${id}/`),
+                api<GigRetrieve>(`/gigs/retrieve/${id}`),
                 api<{ results: Review[] }>(`/api/reviews/list/?gig=${id}`),
             ]);
             setGig(gigData);
@@ -112,9 +90,9 @@ export function GigOverview() {
 
         async function checkOwnership() {
             try {
-                const data = await api<{ results: { id: string }[] }>("/api/gigs/my-gigs/");
+                const data = await api<Page<GigRetrieve>>("/gigs/my-gigs");
                 if (!cancelled) {
-                    setIsOwner(data.results.some((g) => g.id === id));
+                    setIsOwner(data.data.some((g) => g.id === id));
                 }
             } catch {
                 // User might not have a talent profile (404) or other error
@@ -184,9 +162,9 @@ export function GigOverview() {
 
     // Collect all images for the carousel
     const images: string[] = [];
-    if (gig?.gig_front_img) images.push(gig.gig_front_img);
-    if (gig?.gig_secong_img) images.push(gig.gig_secong_img);
-    if (gig?.gig_third_img) images.push(gig.gig_third_img);
+    if (gig?.gigFrontImg) images.push(gig.gigFrontImg);
+    if (gig?.gigSecondImg) images.push(gig.gigSecondImg);
+    if (gig?.gigThirdImg) images.push(gig.gigThirdImg);
 
     // Calculate average rating from reviews
     const ratings = reviews
@@ -336,17 +314,17 @@ export function GigOverview() {
                     </div>
                     <div className="shrink-0">
                         <span className="text-xl font-bold text-brand-600">
-                            ${gig.price}
+                            {formatMoney(gig.price)}
                         </span>
                         <span className="text-sm text-tertiary">
-                            {" "}/ {gig.price_type === "Horas" ? "hora" : "serv"}
+                            {" "}/ {gig.priceType === "Hourly" ? "hora" : "serv"}
                         </span>
                     </div>
                 </div>
 
                 {/* Talent Card */}
                 <div className="mt-5">
-                    <TalentCard talentInfo={gig.talent_info} />
+                    <TalentCard talentInfo={gig.talentInfo} />
                 </div>
 
                 {/* Divider */}
@@ -609,8 +587,8 @@ function ImageLightbox({
 
 // --- Talent Card Sub-component ---
 
-function TalentCard({ talentInfo }: { talentInfo: TalentInfo }) {
-    const displayName = [talentInfo.first_name, talentInfo.last_name]
+function TalentCard({ talentInfo }: { talentInfo: GigTalentInfo }) {
+    const displayName = [talentInfo.firstName, talentInfo.lastName]
         .filter(Boolean)
         .join(" ") || "Talento verificado";
 
@@ -636,7 +614,7 @@ function TalentCard({ talentInfo }: { talentInfo: TalentInfo }) {
             {/* Avatar */}
             <div className="size-12 shrink-0 overflow-hidden rounded-full bg-brand-100">
                 <img
-                    src={talentInfo.profile_pic || `https://api.dicebear.com/7.x/avataaars/svg?seed=${encodeURIComponent(displayName)}`}
+                    src={talentInfo.profilePic || `https://api.dicebear.com/7.x/avataaars/svg?seed=${encodeURIComponent(displayName)}`}
                     alt={displayName}
                     className="size-full object-cover"
                 />
@@ -648,7 +626,6 @@ function TalentCard({ talentInfo }: { talentInfo: TalentInfo }) {
                     <span className="text-sm font-bold text-primary">
                         {displayName}
                     </span>
-                    <ShieldTick className="size-4 text-brand-600" />
                 </div>
                 {talentInfo.bio && (
                     <p className="mt-0.5 text-xs text-tertiary">

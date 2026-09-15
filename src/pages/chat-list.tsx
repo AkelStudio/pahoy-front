@@ -60,7 +60,7 @@ export function ChatList() {
       const newGigNames: Record<string, string> = {};
       for (const gigId of gigIdsToFetch) {
         try {
-          const gig = await api<Gig>(`/api/gigs/retrieve/${gigId}/`);
+          const gig = await api<Gig>(`/gigs/retrieve/${gigId}`);
           newGigNames[gigId] = gig.name;
         } catch {
           // If gig fetch fails, we'll show "Cargando..." gracefully

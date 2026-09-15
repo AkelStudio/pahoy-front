@@ -88,6 +88,13 @@ export interface Coordinates {
   longitude: number;
 }
 
+/** Converts a kilometre distance (UI) to metres (`radiusMeters` query param). */
+export function kmToMeters(km: number | string): number {
+  const value = typeof km === "number" ? km : Number(km);
+  if (!Number.isFinite(value)) return 0;
+  return Math.round(value * 1000);
+}
+
 /**
  * Converts coordinates to the `/v1/auth/update-location` request body.
  *

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatCoordinates, fromGeoJSON, toLocationPayload } from "@/utils/coordinates";
+import { formatCoordinates, fromGeoJSON, kmToMeters, toLocationPayload } from "@/utils/coordinates";
 
 describe("coordinates", () => {
     it("parses a GeoJSON Point [lon,lat]", () => {
@@ -43,5 +43,13 @@ describe("coordinates", () => {
 
     it("formats coordinates for display", () => {
         expect(formatCoordinates(19.4326, -99.1332)).toBe("19.4326, -99.1332");
+    });
+
+    it("maps kilometres to metres for radiusMeters", () => {
+        expect(kmToMeters(5)).toBe(5000);
+        expect(kmToMeters(10)).toBe(10000);
+        expect(kmToMeters("25")).toBe(25000);
+        expect(kmToMeters(2.5)).toBe(2500);
+        expect(kmToMeters("nope")).toBe(0);
     });
 });
