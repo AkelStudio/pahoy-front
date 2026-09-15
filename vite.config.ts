@@ -16,11 +16,14 @@ export default defineConfig({
                 globPatterns: ["**/*.{js,css,html,png,svg,ico}"],
                 runtimeCaching: [
                     {
-                        urlPattern: /\/api\/.*/,
+                        // `/v1` read-only cache. Auth (`/v1/auth/*`), media presigns,
+                        // and any non-GET are intentionally excluded.
+                        urlPattern:
+                            /\/v1\/(gigs|profile|skills|contracts|reviews|talents|chat)\/.*/,
                         handler: "NetworkFirst",
                         method: "GET",
                         options: {
-                            cacheName: "api-cache",
+                            cacheName: "v1-api-cache",
                             expiration: {
                                 maxEntries: 50,
                                 maxAgeSeconds: 300,

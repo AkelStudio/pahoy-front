@@ -17,7 +17,7 @@ Legend: **Dep** = prerequisites · **Verify** = required validation before marki
 
 ### T01 — Config, env, and dependency scaffolding
 - **Goal:** Establish `/v1` origin + gateway URL and the realtime dependency.
-- **Files:** `.env.example` (new), `src/vite-env.d.ts`, `package.json`, `vite.config.ts`, `src/utils/auth.ts`, `README.md`.
+- **Files:** `.env.example` (new), `src/vite-env.d.ts`, `src/utils/config.ts` (new), `package.json`, `vite.config.ts`, `src/utils/auth.ts`, `README.md`.
 - **Steps:**
   1. Add `VITE_SOCKET_URL` to env typing; document `VITE_API_URL` as an origin
      (client appends `/v1`) and strip trailing slash/`/v1` in the client.

@@ -25,6 +25,20 @@ npm run dev
 
 Open [http://localhost:5173](http://localhost:5173) in your browser.
 
+## Environment
+
+The app talks to the `pahoy-backend` **`/v1`** API and a Socket.IO gateway. Copy
+`.env.example` to `.env` (or `.env.local`) and set:
+
+| Variable | Meaning | Default |
+|----------|---------|---------|
+| `VITE_API_URL` | API **origin** only (e.g. `http://localhost:4000`). The client appends the prefix; trailing `/` and `/v1` are stripped. | `http://localhost:4000` |
+| `VITE_SOCKET_URL` | Socket.IO gateway origin (e.g. `http://localhost:4001`). | `http://localhost:4001` |
+| `VITE_API_PREFIX` | Optional API path prefix; change only for testing. | `/v1` |
+
+Local development uses `pahoy-backend` at `:4000` (REST) and `:4001` (gateway).
+See `.kilo/specs/pahoy-front-v1-migration/environment.md` for the full runbook.
+
 ## Scripts
 
 | Command | Description |
