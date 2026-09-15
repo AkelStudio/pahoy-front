@@ -20,6 +20,14 @@ describe("coordinates", () => {
         });
     });
 
+    it("parses a `/v1` [longitude, latitude] tuple", () => {
+        expect(fromGeoJSON([-99.1332, 19.4326])).toEqual({
+            latitude: 19.4326,
+            longitude: -99.1332,
+        });
+        expect(fromGeoJSON([1] as unknown as [number, number])).toBeNull();
+    });
+
     it("returns null for null/undefined/invalid input", () => {
         expect(fromGeoJSON(null)).toBeNull();
         expect(fromGeoJSON(undefined)).toBeNull();

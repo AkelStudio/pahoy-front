@@ -1,9 +1,12 @@
 import { useEffect, useState } from "react";
+import type { Profile } from "@/types/profile";
+import type { User } from "@/types/user";
 import { api } from "@/utils/api";
 
 interface CurrentUser {
   id: string; // User UUID
   profileId: string; // Profile UUID (used as talent FK in gigs)
+  version: number | null; // User OCC version
 }
 
 interface UseCurrentUserReturn {
@@ -24,17 +27,14 @@ function notifyAll(user: CurrentUser | null) {
 async function doFetch(): Promise<CurrentUser | null> {
   try {
     const [userResponse, profileResponse] = await Promise.all([
-      api<Record<string, unknown>>("/api/auth/user/"),
-      api<Record<string, unknown>>("/api/profile/retrieve/"),
+      api<User>("/auth/user"),
+      api<Profile>("/profile/retrieve"),
     ]);
-    // Normalize: accept id, pk, or uuid from the API
-    const userId =
-      (userResponse.id as string) ||
-      (userResponse.pk as string) ||
-      (userResponse.uuid as string) ||
-      "";
-    const profileId = (profileResponse.id as string) || "";
-    cachedUser = { id: userId, profileId };
+    cachedUser = {
+      id: userResponse.id,
+      profileId: profileResponse.id,
+      version: userResponse.version,
+    };
   } catch {
     cachedUser = null;
   }
@@ -44,9 +44,9 @@ async function doFetch(): Promise<CurrentUser | null> {
 }
 
 /**
- * Fetches the current authenticated user from GET /api/auth/user/
- * and their profile from GET /api/profile/retrieve/.
- * Caches at module level. All mounted instances are notified on fetch completion.
+ * Fetches the current authenticated user from `GET /v1/auth/user` and their
+ * profile from `GET /v1/profile/retrieve`. Caches at module level; all mounted
+ * instances are notified on fetch completion.
  */
 export function useCurrentUser(): UseCurrentUserReturn {
   const [user, setUser] = useState<CurrentUser | null>(cachedUser);

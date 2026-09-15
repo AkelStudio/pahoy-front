@@ -7,6 +7,8 @@ import { ImageCropper } from "@/components/application/image-cropper/image-cropp
 import { Button } from "@/components/base/buttons/button";
 import { Input } from "@/components/base/input/input";
 import { LocationSection } from "@/components/application/location/location-section";
+import type { Profile } from "@/types/profile";
+import type { User } from "@/types/user";
 import { fromGeoJSON } from "@/utils/coordinates";
 import { api, apiMultipart, ApiError } from "@/utils/api";
 
@@ -39,21 +41,15 @@ export function ProfileEdit() {
         const fetchData = async () => {
             try {
                 const [userData, profileData] = await Promise.all([
-                    api<{ username: string; email: string; location: string | { type: string; coordinates: [number, number] } | null }>("/api/auth/user/"),
-                    api<{
-                        first_name: string;
-                        last_name: string;
-                        bio: string;
-                        phone_number: string;
-                        profile_pic: string | null;
-                    }>("/api/profile/retrieve/"),
+                    api<User>("/auth/user"),
+                    api<Profile>("/profile/retrieve"),
                 ]);
 
-                setFirstName(profileData.first_name);
-                setLastName(profileData.last_name);
-                setBio(profileData.bio);
-                setPhoneNumber(profileData.phone_number);
-                setProfilePicUrl(profileData.profile_pic);
+                setFirstName(profileData.firstName ?? "");
+                setLastName(profileData.lastName ?? "");
+                setBio(profileData.bio ?? "");
+                setPhoneNumber(profileData.phoneNumber ?? "");
+                setProfilePicUrl(profileData.profilePic);
                 setUserCoordinates(fromGeoJSON(userData.location));
             } catch {
                 setFetchError(

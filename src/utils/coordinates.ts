@@ -7,21 +7,37 @@
  */
 
 /**
- * Extracts latitude and longitude from a GeoJSON Point object or a WKT POINT string.
- * 
+ * Extracts latitude and longitude from a `/v1` `[longitude, latitude]` tuple, a
+ * GeoJSON Point object, or a WKT POINT string.
+ *
  * Supported formats:
- * - GeoJSON: { type: "Point", coordinates: [longitude, latitude] }
- * - WKT: "SRID=4326;POINT (longitude latitude)" or "POINT (longitude latitude)"
+ * - `/v1` tuple: `[longitude, latitude]`
+ * - GeoJSON: `{ type: "Point", coordinates: [longitude, latitude] }`
+ * - WKT: `"SRID=4326;POINT (longitude latitude)"` or `"POINT (longitude latitude)"`
  * - null/undefined: returns null
- * 
- * @param location - GeoJSON Point object, WKT string, or null/undefined
- * @returns Object with latitude and longitude properties, or null if location is invalid
+ *
+ * @param location - tuple, GeoJSON Point, WKT string, or null/undefined
+ * @returns Object with latitude and longitude properties, or null if invalid
  */
 export function fromGeoJSON(
-  location: string | { type: string; coordinates: [number, number] } | null | undefined
+  location:
+    | string
+    | [number, number]
+    | { type: string; coordinates: [number, number] }
+    | null
+    | undefined
 ): { latitude: number; longitude: number } | null {
   if (location == null) {
     return null;
+  }
+
+  // Handle the `/v1` tuple form: [longitude, latitude]
+  if (Array.isArray(location)) {
+    const [longitude, latitude] = location;
+    if (typeof longitude !== "number" || typeof latitude !== "number") {
+      return null;
+    }
+    return { latitude, longitude };
   }
 
   // Handle WKT string format: "SRID=4326;POINT (lng lat)" or "POINT (lng lat)"

@@ -4,33 +4,12 @@ import { useNavigate } from "react-router";
 
 import { ServiceCard } from "@/components/application/service-card/service-card";
 import { useReverseGeocode } from "@/hooks/use-reverse-geocode";
+import type { Page } from "@/types/common";
+import type { Gig } from "@/types/gig";
+import type { Profile } from "@/types/profile";
+import type { User } from "@/types/user";
 import { api } from "@/utils/api";
 import { formatCoordinates, fromGeoJSON } from "@/utils/coordinates";
-
-interface Gig {
-    id: string;
-    talent: string;
-    name: string;
-    description: string;
-    gig_front_img?: string | null;
-    images_uris?: string[] | null;
-    price: number;
-    is_active: boolean;
-    created_at: string;
-    updated_at: string;
-}
-
-interface UserData {
-    username: string;
-    email: string;
-    location: string | { type: string; coordinates: [number, number] } | null;
-}
-
-interface ProfileData {
-    first_name: string;
-    last_name: string;
-    profile_pic: string | null;
-}
 
 export const HomeScreen = () => {
     const navigate = useNavigate();
@@ -60,17 +39,19 @@ export const HomeScreen = () => {
         const fetchData = async () => {
             try {
                 const [gigsResponse, userData, profileData] = await Promise.all([
-                    api<{ results: Gig[] }>("/api/gigs/search/"),
-                    api<UserData>("/api/auth/user/"),
-                    api<ProfileData>("/api/profile/retrieve/"),
+                    api<Page<Gig>>("/gigs/search"),
+                    api<User>("/auth/user"),
+                    api<Profile>("/profile/retrieve"),
                 ]);
 
-                setGigs(gigsResponse.results);
+                setGigs(gigsResponse.data);
 
-                // Use first_name if available, otherwise fall back to username
-                const name = profileData.first_name || userData.username;
+                // Use firstName if available, otherwise fall back to username
+                const name =
+                    [profileData.firstName, profileData.lastName].filter(Boolean).join(" ") ||
+                    userData.username;
                 setDisplayName(name);
-                setProfilePicUrl(profileData.profile_pic);
+                setProfilePicUrl(profileData.profilePic);
                 setCoordinates(fromGeoJSON(userData.location));
             } catch {
                 setGigs([]);
@@ -168,9 +149,8 @@ export const HomeScreen = () => {
                                 providerName="Proveedor"
                                 isVerified
                                 price={gig.price}
-                                imageUrl={
-                                    gig.gig_front_img || gig.images_uris?.[0] || undefined
-                                }
+                                priceType={gig.priceType}
+                                imageUrl={gig.gigFrontImg || undefined}
                             />
                         ))}
                     </div>

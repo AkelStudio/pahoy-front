@@ -85,9 +85,9 @@ function RequireOnboarding({ children }: { children: React.ReactNode }) {
     const [needsOnboarding, setNeedsOnboarding] = useState(false);
 
     useEffect(() => {
-        api<{ onboarding_complete: boolean }>("/api/profile/retrieve/")
+        api<{ onboardingComplete: boolean }>("/profile/retrieve")
             .then((profile) => {
-                setNeedsOnboarding(!profile.onboarding_complete);
+                setNeedsOnboarding(!profile.onboardingComplete);
             })
             .catch(() => {
                 // If profile fetch fails, allow through (auth guard handles 401)

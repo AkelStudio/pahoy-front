@@ -28,14 +28,14 @@ describe("useCurrentUser", () => {
       expect(result.current.error).toBe(false);
     });
 
-    it("should call GET /api/auth/user/ endpoint on first mount", async () => {
+    it("should call GET /v1/auth/user endpoint on first mount", async () => {
       const mockUser = { id: "550e8400-e29b-41d4-a716-446655440000" };
       const apiSpy = vi.spyOn(apiModule, "api").mockResolvedValueOnce(mockUser);
 
       renderHook(() => useCurrentUser());
 
       await waitFor(() => {
-        expect(apiSpy).toHaveBeenCalledWith("/api/auth/user/");
+        expect(apiSpy).toHaveBeenCalledWith("/auth/user");
       });
     });
 

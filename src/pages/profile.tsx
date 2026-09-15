@@ -24,6 +24,10 @@ import {
     ModalOverlay,
 } from "@/components/application/modals/modal";
 import { useReverseGeocode } from "@/hooks/use-reverse-geocode";
+import type { Page } from "@/types/common";
+import type { Gig } from "@/types/gig";
+import type { Profile } from "@/types/profile";
+import type { User } from "@/types/user";
 import { api, ApiError } from "@/utils/api";
 import { clearSession, getRefreshToken } from "@/utils/auth";
 import { fromGeoJSON } from "@/utils/coordinates";
@@ -54,20 +58,14 @@ export function Profile() {
         const fetchData = async () => {
             try {
                 const [userData, profileData] = await Promise.all([
-                    api<{ username: string; email: string; location: string | null }>("/api/auth/user/"),
-                    api<{
-                        first_name: string;
-                        last_name: string;
-                        bio: string;
-                        phone_number: string;
-                        profile_pic: string | null;
-                    }>("/api/profile/retrieve/"),
+                    api<User>("/auth/user"),
+                    api<Profile>("/profile/retrieve"),
                 ]);
 
                 setUsername(userData.username);
-                setFirstName(profileData.first_name);
-                setLastName(profileData.last_name);
-                setProfilePicUrl(profileData.profile_pic);
+                setFirstName(profileData.firstName ?? "");
+                setLastName(profileData.lastName ?? "");
+                setProfilePicUrl(profileData.profilePic);
                 setUserCoordinates(fromGeoJSON(userData.location));
             } catch {
                 setFetchError(
@@ -86,8 +84,8 @@ export function Profile() {
         setGigsLoading(true);
         setGigsError(null);
         try {
-            const data = await api<{ count: number }>("/api/gigs/my-gigs/");
-            setGigCount(data.count);
+            const data = await api<Page<Gig>>("/gigs/my-gigs");
+            setGigCount(data.meta.total);
         } catch {
             setGigsError("No pudimos cargar tus chambas");
         } finally {

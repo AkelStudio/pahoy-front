@@ -75,11 +75,11 @@ VITE_SOCKET_URL=http://localhost:4001
 
 ## 7. Known backend issues to raise (non-blocking for the frontend)
 
-1. **Internal token fields leaked.** `POST /v1/auth/register` and the non-2FA
-   `POST /v1/auth/login` responses include `rawRefresh` and `refreshHash` in
-   addition to the documented `{accessToken, refreshToken, user}` (source:
-   `apps/api/src/auth/jwt.ts`). The TOTP `verify` path is clean. The frontend
-   ignores extra fields, but this should be fixed server-side.
+1. ~~**Internal token fields leaked.**~~ **Fixed upstream** (backend `763d401`,
+   ADR 0010): `issueTokenPair()` no longer returns the refresh hash, so register /
+   non-2FA login / refresh return exactly `{accessToken, refreshToken, user}`.
+   Locked by `response-shape.integration.test.ts`. The TOTP `verify` path was
+   already clean.
 2. **No TOTP status read** (`UserResponse` has no `totpEnabled`) — tracked as OQ-F9.
 3. Infra Postgres is exposed on **5433**; any doc/default assuming 5432 will fail.
 4. **`location` is never returned by `/auth/user`** (by design —
@@ -87,6 +87,11 @@ VITE_SOCKET_URL=http://localhost:4001
    endpoints). `PATCH /auth/update-location` takes `{latitude,longitude}`, requires
    `If-Match` (428/412), and returns the user with an incremented `version` but no
    location. Use the submitted coordinates for UI state.
+5. **`GET /gigs/search` needs a location.** With no query params it uses the
+   caller's stored location and returns **422** `VALIDATION_ERROR`
+   (`location: ["latitude/longitude required (none set yet)"]`) when the user has
+   none. Explicit `?latitude=&longitude=` works. T09's home screen catches this and
+   shows the empty state; it populates once the user sets a location (T07).
 
 ## 8. Session note
 
