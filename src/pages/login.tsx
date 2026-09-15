@@ -7,6 +7,7 @@ import { Button } from "@/components/base/buttons/button";
 import { Input } from "@/components/base/input/input";
 import { api, ApiError } from "@/utils/api";
 import { setSession } from "@/utils/auth";
+import { setPendingTotpToken } from "@/utils/totp";
 
 interface LoginResponse {
     accessToken?: string;
@@ -59,9 +60,15 @@ export function Login() {
                 },
             });
 
-            // The TOTP interrupt step is implemented in T05.
-            if (response.requires2fa || !response.accessToken || !response.refreshToken) {
-                setGeneralError("Se requiere verificación en dos pasos. Intenta de nuevo.");
+            // TOTP-enabled accounts return a short-lived tempToken instead of a session.
+            if (response.requires2fa && response.tempToken) {
+                setPendingTotpToken(response.tempToken);
+                navigate("/totp-verify");
+                return;
+            }
+
+            if (!response.accessToken || !response.refreshToken) {
+                setGeneralError("No pudimos iniciar tu sesión. Intenta de nuevo.");
                 return;
             }
 

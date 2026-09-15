@@ -12,6 +12,7 @@ import { CompleteProfile } from "@/pages/complete-profile";
 import { GigOverview } from "@/pages/gig-overview";
 import { HomeScreen } from "@/pages/home-screen";
 import { Login } from "@/pages/login";
+import { TotpVerify } from "@/pages/totp-verify";
 import { EditChambaScreen } from "@/pages/edit-chamba-screen";
 import { NuevaChambaScreen } from "@/pages/nueva-chamba-screen";
 import { NotFound } from "@/pages/not-found";
@@ -129,6 +130,7 @@ function AnimatedRoutes() {
                     <Route path="/" element={<SplashGuard />} />
                     <Route path="/signup" element={<PageTransition><Signup /></PageTransition>} />
                     <Route path="/login" element={<PageTransition><Login /></PageTransition>} />
+                    <Route path="/totp-verify" element={<PageTransition><TotpVerify /></PageTransition>} />
                     <Route path="/home" element={<RequireAuth><RequireOnboarding><PageTransition><HomeScreen /></PageTransition></RequireOnboarding></RequireAuth>} />
                     <Route path="/search" element={<RequireAuth><RequireOnboarding><PageTransition><Search /></PageTransition></RequireOnboarding></RequireAuth>} />
                     <Route path="/gig/:id" element={<RequireAuth><RequireOnboarding><PageTransition><GigOverview /></PageTransition></RequireOnboarding></RequireAuth>} />
