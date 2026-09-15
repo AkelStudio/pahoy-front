@@ -1,7 +1,8 @@
 import { motion } from "motion/react";
 import { useReverseGeocode } from "@/hooks/use-reverse-geocode";
-import { formatCoordinates, fromGeoJSON } from "@/utils/coordinates";
-import { api, ApiError } from "@/utils/api";
+import { formatCoordinates } from "@/utils/coordinates";
+import { ApiError } from "@/utils/api";
+import { updateUserLocation } from "@/utils/user-location";
 import { useState } from "react";
 import { LocationMapModal } from "./location-map-modal";
 
@@ -57,25 +58,13 @@ export function LocationSection({ coordinates, onLocationUpdated }: LocationSect
       // Call API to update location
       setIsUpdating(true);
       try {
-        const response = await api<{
-          username: string;
-          email: string;
-          location: {
-            type: string;
-            coordinates: [number, number];
-          } | null;
-        }>("/api/auth/update-location/", {
-          method: "PATCH",
-          body: { latitude, longitude },
-        });
+        await updateUserLocation({ latitude, longitude });
 
-        const newCoords = fromGeoJSON(response.location);
-        if (newCoords) {
-          onLocationUpdated(newCoords);
-          setError(null);
-          setShowSuccess(true);
-          setTimeout(() => setShowSuccess(false), 3000);
-        }
+        // The `/v1` response does not echo `location`; use the submitted coordinates.
+        onLocationUpdated({ latitude, longitude });
+        setError(null);
+        setShowSuccess(true);
+        setTimeout(() => setShowSuccess(false), 3000);
       } catch (err) {
         // Handle API errors
         if (err instanceof ApiError) {
@@ -123,26 +112,17 @@ export function LocationSection({ coordinates, onLocationUpdated }: LocationSect
     setMapConfirmError(null);
 
     try {
-      const response = await api<{
-        username: string;
-        email: string;
-        location: {
-          type: string;
-          coordinates: [number, number];
-        } | null;
-      }>("/api/auth/update-location/", {
-        method: "PATCH",
-        body: { latitude: coords.latitude, longitude: coords.longitude },
+      await updateUserLocation({
+        latitude: coords.latitude,
+        longitude: coords.longitude,
       });
 
-      const newCoords = fromGeoJSON(response.location);
-      if (newCoords) {
-        onLocationUpdated(newCoords);
-        setError(null);
-        setMapConfirmError(null);
-        setShowSuccess(true);
-        setTimeout(() => setShowSuccess(false), 3000);
-      }
+      // The `/v1` response does not echo `location`; use the submitted coordinates.
+      onLocationUpdated({ latitude: coords.latitude, longitude: coords.longitude });
+      setError(null);
+      setMapConfirmError(null);
+      setShowSuccess(true);
+      setTimeout(() => setShowSuccess(false), 3000);
     } catch (err) {
       if (err instanceof ApiError) {
         if (err.status === 400) {

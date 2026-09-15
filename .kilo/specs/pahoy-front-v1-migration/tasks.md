@@ -104,13 +104,18 @@ Legend: **Dep** = prerequisites · **Verify** = required validation before marki
 - **Verify:** manual flows; errors map to the right fields; build passes.
 
 ### T07 — Location update with OCC
-- **Goal:** `PATCH /auth/update-location` with `If-Match` + tuple handling.
+- **Goal:** `PATCH /auth/update-location` with `If-Match`, body `{latitude,longitude}`.
 - **Files:** `src/components/application/location/location-section.tsx`,
-  `src/utils/coordinates.ts`, `src/pages/complete-profile.tsx` (location button).
-- **Steps:** track `User.version`; send `If-Match`; parse `location:[lon,lat]`;
-  refresh stored version on success; handle 412/428 by re-fetching `/auth/user`.
+  `src/utils/coordinates.ts`, `src/utils/user-location.ts` (new),
+  `src/pages/complete-profile.tsx` (location button).
+- **Steps:** track `User.version` (fetch `/auth/user` when unknown); send
+  `If-Match`; `{latitude,longitude}` body; on success store the response `version`;
+  handle `412`/`428` by re-reading `currentVersion` (or `/auth/user`) and retrying once.
+  The response does **not** echo `location` (PostGIS is not exposed on `/auth/user`),
+  so UI state uses the submitted coordinates.
 - **Dep:** T03.
-- **Verify:** unit test for tuple conversion; manual location update returns 200.
+- **Verify:** unit tests for coordinate conversion and the 412/428 retry; live update
+  returns 200 with an incremented `version` and a stale `If-Match` returns 412.
 
 ---
 

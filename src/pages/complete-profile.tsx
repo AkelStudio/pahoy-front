@@ -10,6 +10,7 @@ import { HintText } from "@/components/base/input/hint-text";
 import { Label } from "@/components/base/input/label";
 import { ImageCropper } from "@/components/application/image-cropper/image-cropper";
 import { api, apiMultipart, ApiError } from "@/utils/api";
+import { updateUserLocation } from "@/utils/user-location";
 
 interface Profile {
     onboarding_complete: boolean;
@@ -139,12 +140,9 @@ export function CompleteProfile() {
                     }),
             );
 
-            await api("/api/auth/update-location/", {
-                method: "PATCH",
-                body: {
-                    latitude: position.coords.latitude,
-                    longitude: position.coords.longitude,
-                },
+            await updateUserLocation({
+                latitude: position.coords.latitude,
+                longitude: position.coords.longitude,
             });
 
             setLocationDetected(true);

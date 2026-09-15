@@ -65,3 +65,19 @@ export function fromGeoJSON(
 export function formatCoordinates(latitude: number, longitude: number): string {
   return `${latitude.toFixed(4)}, ${longitude.toFixed(4)}`;
 }
+
+/** Coordinates in the shape a location component works with. */
+export interface Coordinates {
+  latitude: number;
+  longitude: number;
+}
+
+/**
+ * Converts coordinates to the `/v1/auth/update-location` request body.
+ *
+ * The backend takes `{ latitude, longitude }` fields (not a GeoJSON tuple);
+ * GeoJSON `[longitude, latitude]` order only appears in read payloads.
+ */
+export function toLocationPayload(coords: Coordinates): { latitude: number; longitude: number } {
+  return { latitude: coords.latitude, longitude: coords.longitude };
+}

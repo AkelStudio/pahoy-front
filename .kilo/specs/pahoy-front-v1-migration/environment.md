@@ -82,6 +82,11 @@ VITE_SOCKET_URL=http://localhost:4001
    ignores extra fields, but this should be fixed server-side.
 2. **No TOTP status read** (`UserResponse` has no `totpEnabled`) — tracked as OQ-F9.
 3. Infra Postgres is exposed on **5433**; any doc/default assuming 5432 will fail.
+4. **`location` is never returned by `/auth/user`** (by design —
+   `apps/api/src/auth/service.ts` sets `location: null`; PostGIS is exposed via geo
+   endpoints). `PATCH /auth/update-location` takes `{latitude,longitude}`, requires
+   `If-Match` (428/412), and returns the user with an incremented `version` but no
+   location. Use the submitted coordinates for UI state.
 
 ## 8. Session note
 

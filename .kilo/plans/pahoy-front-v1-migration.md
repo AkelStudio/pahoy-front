@@ -59,8 +59,8 @@ Removed response data to plan around: `ChatRoom` (no participants / last_message
   disable, regenerate; local `totpEnabled` hint (no status read endpoint — OQ-F9).
 - **T06** Change email (camelCase), change password (revokes all → re-login),
   delete account (`POST {password}`), logout (`POST {refreshToken}`).
-- **T07** `PATCH /auth/update-location` with `If-Match`; `[lon,lat]` parsing;
-  refresh stored `User.version`.
+- **T07** `PATCH /auth/update-location` with required `If-Match`;
+  body `{latitude,longitude}`; refresh `User.version`; 412/428 re-read + retry.
 
 ### Phase 2 — Types & reads (T08–T12)
 - **T08** camelCase type models + `utils/enums.ts` (English→Spanish labels) + `utils/money.ts`.

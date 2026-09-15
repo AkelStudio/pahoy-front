@@ -209,11 +209,11 @@ Notes:
 | TOTP settings | — | `POST /v1/auth/totp/{setup,confirm,disable,recovery}` | setup→`{secret,otpauthUrl}`; confirm/recovery→`{recoveryCodes}` shown once; disable `{password,code}` |
 | Refresh | `/auth/token/refresh/` | `POST /v1/auth/refresh` | `{refreshToken}` → rotated pair |
 | Logout | `/auth/token/logout/` | `POST /v1/auth/logout` | body `{refreshToken}` → 204 |
-| Current user | `GET /api/auth/user/` | `GET /v1/auth/user` | camelCase, `location:[lon,lat]`, `version` |
+| Current user | `GET /api/auth/user/` | `GET /v1/auth/user` | camelCase, `version`; `location` is **null** (PostGIS location is not exposed here — read via geo endpoints) |
 | Change email | `POST …/change-email/` | `POST /v1/auth/change-email` | `newEmail`,`newEmailConfirm` |
 | Change password | `POST …/change-password/` | `POST /v1/auth/change-password` | camelCase; revokes all sessions |
 | Delete account | `DELETE …/delete-account/` | `POST /v1/auth/delete-account` | body `{password}` |
-| Update location | `PATCH …/update-location/` | `PATCH /v1/auth/update-location` | **+If-Match**, returns User+ETag |
+| Update location | `PATCH …/update-location/` | `PATCH /v1/auth/update-location` | body `{latitude,longitude}`, **required `If-Match`** (428/412); returns User with incremented `version`; `location` not echoed |
 | Profile | `GET/PATCH /api/profile/{retrieve,update}/` | `/v1/profile/{retrieve,update}` | PATCH **+If-Match + JSON** |
 | Media | multipart | `POST /v1/media/presign` | PUT → send `key` |
 | Gigs search | `GET /api/gigs/search/?search=&distance=` | `GET /v1/gigs/search?text=&latitude=&longitude=&radiusMeters=` | params + envelope |
@@ -386,7 +386,7 @@ All unexpected errors surface `requestId` in the message or a debug affordance.
 | `profile.tsx` | envelope/camelCase; logout body; delete-account POST+password; gigCount from profile/my-gigs meta. |
 | `profile-edit.tsx` | OCC profile update, media key, location tuple. |
 | `complete-profile.tsx` | onboarding required fields, JSON+If-Match, media key, no `onboarding_complete`. |
-| `location-section.tsx` | If-Match + tuple response + refresh User.version. |
+| `location-section.tsx` | `{latitude,longitude}` + required `If-Match`; refresh User.version; `location` is not read back, so use the submitted coordinates for UI state. |
 | `change-email/password.tsx` | camelCase payloads; re-login after password change. |
 | `contracts-list.tsx` | English statuses; enriched items camelCase; envelope. |
 | `contract-detail.tsx` | no usernames → use `talentInfo` + counterparty; English statuses. |
