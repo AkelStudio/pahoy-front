@@ -7,9 +7,14 @@ import { useCurrentUser } from "@/hooks/use-current-user";
 import { RoomItem } from "@/components/application/chat/room-item";
 import { LoadingIndicator } from "@/components/application/loading-indicator/loading-indicator";
 import { Button } from "@/components/base/buttons/button";
-import { resolveOtherParticipant } from "@/utils/chat";
 import { api } from "@/utils/api";
-import type { Gig } from "@/types/gig";
+import type { GigRetrieve } from "@/types/gig";
+
+interface RoomGigInfo {
+  name: string;
+  /** Talent display name resolved from `talentInfo` (the counterparty for clients). */
+  talentName: string | null;
+}
 
 /**
  * ChatList page component
@@ -41,40 +46,49 @@ export function ChatList() {
   // Get current user for participant resolution
   const { user: currentUser } = useCurrentUser();
 
-  // Cache gig names to avoid multiple fetches
-  const [gigNames, setGigNames] = useState<Record<string, string>>({});
+  // Cache gig info (name + talent display name) per gig
+  const [gigInfo, setGigInfo] = useState<Record<string, RoomGigInfo>>({});
 
   // Scroll management for infinite scroll
   const roomsContainerRef = useRef<HTMLDivElement>(null);
 
-  // Fetch gig details for rooms
+  // Fetch gig details (name + counterparty) for rooms
   useEffect(() => {
-    const fetchGigNames = async () => {
-      const gigIdsToFetch = rooms
-        .filter((room) => room.gig && !gigNames[room.gig])
-        .map((room) => room.gig);
+    const gigIdsToFetch = Array.from(
+      new Set(
+        rooms
+          .map((room) => room.gigId)
+          .filter((gigId): gigId is string => !!gigId && !gigInfo[gigId]),
+      ),
+    );
 
-      if (gigIdsToFetch.length === 0) return;
+    if (gigIdsToFetch.length === 0) return;
 
-      // Fetch gig details for each missing gig ID
-      const newGigNames: Record<string, string> = {};
+    let cancelled = false;
+
+    const fetchGigInfo = async () => {
+      const next: Record<string, RoomGigInfo> = {};
       for (const gigId of gigIdsToFetch) {
         try {
-          const gig = await api<Gig>(`/gigs/retrieve/${gigId}`);
-          newGigNames[gigId] = gig.name;
+          const gig = await api<GigRetrieve>(`/gigs/retrieve/${gigId}`);
+          const talentName =
+            [gig.talentInfo.firstName, gig.talentInfo.lastName]
+              .filter(Boolean)
+              .join(" ") || null;
+          next[gigId] = { name: gig.name, talentName };
         } catch {
-          // If gig fetch fails, we'll show "Cargando..." gracefully
-          newGigNames[gigId] = "Cargando...";
+          next[gigId] = { name: "Cargando...", talentName: null };
         }
       }
-
-      setGigNames((prev) => ({ ...prev, ...newGigNames }));
+      if (!cancelled) setGigInfo((prev) => ({ ...prev, ...next }));
     };
 
-    if (rooms.length > 0) {
-      fetchGigNames();
-    }
-  }, [rooms, gigNames]);
+    void fetchGigInfo();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [rooms, gigInfo]);
 
   // Detect infinite scroll downward
   useEffect(() => {
@@ -167,20 +181,23 @@ export function ChatList() {
         {!isLoading && rooms.length > 0 && (
           <div className="divide-y divide-neutral-200">
             {rooms.map((room) => {
-              // Use resolveOtherParticipant if currentUser is available, otherwise use first available name
-              const otherParticipantName = currentUser
-                ? resolveOtherParticipant(room, currentUser.id)
-                : room.participant_names[0] || "Usuario";
-
-              const gigName = room.gig ? gigNames[room.gig] : undefined;
+              const info = room.gigId ? gigInfo[room.gigId] : undefined;
+              const gigName = info?.name ?? room.name;
+              // The talent sees a generic "Cliente" (no client name in `/v1`);
+              // the client sees the talent resolved from `talentInfo`.
+              const counterpartyName =
+                currentUser && currentUser.id === room.clientUserId
+                  ? (info?.talentName ?? undefined)
+                  : currentUser
+                    ? "Cliente"
+                    : undefined;
 
               return (
                 <RoomItem
                   key={room.id}
-                  otherParticipantName={otherParticipantName}
-                  lastMessage={room.last_message}
-                  createdAt={room.created_at}
                   gigName={gigName}
+                  counterpartyName={counterpartyName}
+                  createdAt={room.createdAt}
                   onClick={() => handleRoomClick(room.id)}
                 />
               );

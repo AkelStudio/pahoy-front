@@ -4,10 +4,9 @@ import {
   isValidMessageContent,
   formatMessageTimestamp,
   truncatePreview,
-  resolveOtherParticipant,
   deduplicateMessages,
 } from "@/utils/chat";
-import { Message, ChatRoom } from "@/types/legacy-chat";
+import { Message } from "@/types/legacy-chat";
 
 const mockRoomId = "550e8400-e29b-41d4-a716-446655440000";
 const mockUserId = "660e8400-e29b-41d4-a716-446655440001";
@@ -23,19 +22,6 @@ const createMockMessage = (
   content: "Test message",
   attachment: null,
   timestamp: new Date().toISOString(),
-  ...overrides,
-});
-
-const createMockRoom = (overrides: Partial<ChatRoom> = {}): ChatRoom => ({
-  id: mockRoomId,
-  name: "Test Room",
-  participants: [mockUserId, "other-user-id"],
-  participant_names: ["TestUser", "OtherUser"],
-  last_message: "Last message",
-  client_user: mockUserId,
-  gig: "gig-id",
-  is_active: true,
-  created_at: new Date().toISOString(),
   ...overrides,
 });
 
@@ -239,48 +225,6 @@ describe("Chat Utilities", () => {
 
     it("should return empty string as-is", () => {
       expect(truncatePreview("")).toBe("");
-    });
-  });
-
-  describe("resolveOtherParticipant", () => {
-    it("should return other participant's name when current user is at index 0", () => {
-      const room = createMockRoom({
-        participants: [mockUserId, "other-user-id"],
-        participant_names: ["TestUser", "OtherUser"],
-      });
-
-      const result = resolveOtherParticipant(room, mockUserId);
-      expect(result).toBe("OtherUser");
-    });
-
-    it("should handle when current user is at index 1", () => {
-      const room = createMockRoom({
-        participants: ["other-user-id", mockUserId],
-        participant_names: ["OtherUser", "TestUser"],
-      });
-
-      const result = resolveOtherParticipant(room, mockUserId);
-      expect(result).toBe("OtherUser");
-    });
-
-    it("should return first name if current user not found", () => {
-      const room = createMockRoom({
-        participants: ["unknown-id"],
-        participant_names: ["FirstUser"],
-      });
-
-      const result = resolveOtherParticipant(room, mockUserId);
-      expect(result).toBe("FirstUser");
-    });
-
-    it("should return 'Unknown' if no participant names available", () => {
-      const room = createMockRoom({
-        participants: ["unknown-id"],
-        participant_names: [],
-      });
-
-      const result = resolveOtherParticipant(room, mockUserId);
-      expect(result).toBe("Unknown");
     });
   });
 });

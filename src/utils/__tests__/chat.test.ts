@@ -1,12 +1,11 @@
 import { describe, it, expect, beforeEach, vi } from "vitest";
-import type { ChatRoom, Message } from "@/types/legacy-chat";
+import type { Message } from "@/types/legacy-chat";
 import {
   sortMessages,
   deduplicateMessages,
   isValidMessageContent,
   formatMessageTimestamp,
   truncatePreview,
-  resolveOtherParticipant,
 } from "../chat";
 
 describe("Chat Utilities", () => {
@@ -319,74 +318,6 @@ describe("Chat Utilities", () => {
     it("handles custom maxLength of 1", () => {
       const result = truncatePreview("Hello", 1);
       expect(result).toBe("H…");
-    });
-  });
-
-  describe("resolveOtherParticipant", () => {
-    it("returns the other participant's name from participant_names", () => {
-      const room: ChatRoom = {
-        id: "room-1",
-        name: "Chat 1",
-        participants: ["user-alice", "user-bob"],
-        participant_names: ["Alice", "Bob"],
-        last_message: null,
-        client_user: "user-alice",
-        gig: "gig-1",
-        is_active: true,
-        created_at: "2024-01-01T00:00:00Z",
-      };
-
-      expect(resolveOtherParticipant(room, "user-alice")).toBe("Bob");
-      expect(resolveOtherParticipant(room, "user-bob")).toBe("Alice");
-    });
-
-    it("returns first name if current user not found", () => {
-      const room: ChatRoom = {
-        id: "room-1",
-        name: "Chat 1",
-        participants: ["user-alice", "user-bob"],
-        participant_names: ["Alice", "Bob"],
-        last_message: null,
-        client_user: "user-alice",
-        gig: "gig-1",
-        is_active: true,
-        created_at: "2024-01-01T00:00:00Z",
-      };
-
-      expect(resolveOtherParticipant(room, "user-unknown")).toBe("Alice");
-    });
-
-    it("returns 'Unknown' if participant_names is empty", () => {
-      const room: ChatRoom = {
-        id: "room-1",
-        name: "Chat 1",
-        participants: ["user-alice", "user-bob"],
-        participant_names: [],
-        last_message: null,
-        client_user: "user-alice",
-        gig: "gig-1",
-        is_active: true,
-        created_at: "2024-01-01T00:00:00Z",
-      };
-
-      expect(resolveOtherParticipant(room, "user-alice")).toBe("Unknown");
-    });
-
-    it("correctly resolves with different participant orders", () => {
-      const room: ChatRoom = {
-        id: "room-1",
-        name: "Chat 1",
-        participants: ["user-bob", "user-alice"],
-        participant_names: ["Bob", "Alice"],
-        last_message: null,
-        client_user: "user-alice",
-        gig: "gig-1",
-        is_active: true,
-        created_at: "2024-01-01T00:00:00Z",
-      };
-
-      expect(resolveOtherParticipant(room, "user-alice")).toBe("Bob");
-      expect(resolveOtherParticipant(room, "user-bob")).toBe("Alice");
     });
   });
 });

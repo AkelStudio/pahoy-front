@@ -1,209 +1,88 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
+import type { Page } from "@/types/common";
+import type { ChatRoom } from "@/types/chat";
 import { api, ApiError } from "@/utils/api";
 
-export interface ChatRoom {
-  id: string;
-  name: string;
-  participants: string[];
-  participant_names: string[];
-  last_message: string | null;
-  client_user: string;
-  gig: string;
-  is_active: boolean;
-  created_at: string;
-}
-
-interface PaginatedResponse<T> {
-  count: number;
-  next: string | null;
-  previous: string | null;
-  results: T[];
-}
+export type { ChatRoom };
 
 export interface UseChatRoomsReturn {
-  rooms: ChatRoom[];
-  isLoading: boolean;
-  isLoadingMore: boolean;
-  error: string | null;
-  hasMore: boolean;
-  loadMore: () => void;
-  retry: () => void;
+    rooms: ChatRoom[];
+    isLoading: boolean;
+    isLoadingMore: boolean;
+    error: string | null;
+    hasMore: boolean;
+    loadMore: () => void;
+    retry: () => void;
 }
 
 /**
- * Custom hook to fetch and manage paginated chat rooms.
+ * Fetches paginated chat rooms from `GET /v1/chat/rooms?page=N`.
  *
- * Fetches the initial page from GET /api/chat/rooms/ on mount with token auth.
- * Manages paginated state: rooms array, next URL, loading flags, error state.
- * Exposes loadMore() for infinite scroll and retry() for error recovery.
- * Prevents duplicate concurrent requests via loading flag.
- *
- * Returns:
- * - rooms: array of ChatRoom objects
- * - isLoading: true while initial load is in progress
- * - isLoadingMore: true while fetching additional pages
- * - error: null or error message string
- * - hasMore: true if more pages are available
- * - loadMore: function to fetch the next page
- * - retry: function to retry a failed fetch
+ * `/v1` rooms are page-based (`meta.totalPages`) and minimal: no participants,
+ * `participant_names`, or `last_message`. Counterparties are resolved by the
+ * caller from `/v1/gigs/retrieve` (OQ-F1).
  */
 export function useChatRooms(): UseChatRoomsReturn {
-  const [rooms, setRooms] = useState<ChatRoom[]>([]);
-  const [nextUrl, setNextUrl] = useState<string | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
-  const [isLoadingMore, setIsLoadingMore] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [abortController, setAbortController] = useState<AbortController | null>(
-    null,
-  );
+    const [rooms, setRooms] = useState<ChatRoom[]>([]);
+    const [page, setPage] = useState(1);
+    const [totalPages, setTotalPages] = useState(0);
+    const [isLoading, setIsLoading] = useState(true);
+    const [isLoadingMore, setIsLoadingMore] = useState(false);
+    const [error, setError] = useState<string | null>(null);
 
-  // Fetch initial page on mount
-  useEffect(() => {
-    let isMounted = true;
-    const controller = new AbortController();
-    setAbortController(controller);
-
-    const fetchInitial = async () => {
-      try {
-        setError(null);
-        const response = await api<PaginatedResponse<ChatRoom>>(
-          "/api/chat/rooms/",
-        );
-        if (isMounted && !controller.signal.aborted) {
-          setRooms(response.results);
-          setNextUrl(response.next);
-          setIsLoading(false);
+    const load = useCallback(async (pageNumber: number, append: boolean) => {
+        if (append) {
+            setIsLoadingMore(true);
+        } else {
+            setIsLoading(true);
         }
-      } catch (err) {
-        if (isMounted && !controller.signal.aborted) {
-          if (err instanceof ApiError) {
-            if (err.status === 401) {
-              // 401 is handled by api() utility and redirects automatically
-              return;
-            }
-            setError("Error al cargar las conversaciones");
-          } else {
-            setError("Error de conexión");
-          }
-          setIsLoading(false);
-        }
-      }
-    };
-
-    fetchInitial();
-
-    return () => {
-      isMounted = false;
-      controller.abort();
-    };
-  }, []);
-
-  // Cancel any in-flight requests on unmount
-  useEffect(() => {
-    return () => {
-      if (abortController) {
-        abortController.abort();
-      }
-    };
-  }, [abortController]);
-
-  const loadMore = () => {
-    if (isLoadingMore || !nextUrl) return;
-
-    let isMounted = true;
-    const controller = new AbortController();
-
-    setIsLoadingMore(true);
-
-    const fetchMore = async () => {
-      try {
         setError(null);
 
-        // Extract path and query from full next URL
-        // nextUrl is like "http://localhost:8000/api/chat/rooms/?page=2"
-        // We need to extract "/api/chat/rooms/?page=2"
-        const url = new URL(nextUrl);
-        const path = url.pathname + url.search;
-
-        const response = await api<PaginatedResponse<ChatRoom>>(path);
-        if (isMounted && !controller.signal.aborted) {
-          setRooms((prev) => [...prev, ...response.results]);
-          setNextUrl(response.next);
-        }
-      } catch (err) {
-        if (isMounted && !controller.signal.aborted) {
-          if (err instanceof ApiError) {
-            if (err.status === 401) {
-              return;
+        try {
+            const response = await api<Page<ChatRoom>>(`/chat/rooms?page=${pageNumber}`);
+            setRooms((prev) => (append ? [...prev, ...response.data] : response.data));
+            setPage(response.meta.page);
+            setTotalPages(response.meta.totalPages);
+        } catch (err) {
+            if (err instanceof ApiError && err.status === 401) {
+                // Handled by the transport (session refresh / redirect).
+                return;
             }
-            setError("Error al cargar más conversaciones");
-          } else {
-            setError("Error de conexión");
-          }
-        }
-      } finally {
-        if (isMounted) {
-          setIsLoadingMore(false);
-        }
-      }
-    };
-
-    fetchMore();
-
-    return () => {
-      isMounted = false;
-      controller.abort();
-    };
-  };
-
-  const retry = () => {
-    if (isLoading || isLoadingMore) return;
-
-    let isMounted = true;
-    const controller = new AbortController();
-
-    const fetchRetry = async () => {
-      try {
-        setIsLoading(true);
-        setError(null);
-        const response = await api<PaginatedResponse<ChatRoom>>(
-          "/api/chat/rooms/",
-        );
-        if (isMounted && !controller.signal.aborted) {
-          setRooms(response.results);
-          setNextUrl(response.next);
-          setIsLoading(false);
-        }
-      } catch (err) {
-        if (isMounted && !controller.signal.aborted) {
-          if (err instanceof ApiError) {
-            if (err.status === 401) {
-              return;
+            setError(
+                append
+                    ? "Error al cargar más conversaciones"
+                    : "Error al cargar las conversaciones",
+            );
+        } finally {
+            if (append) {
+                setIsLoadingMore(false);
+            } else {
+                setIsLoading(false);
             }
-            setError("Error al cargar las conversaciones");
-          } else {
-            setError("Error de conexión");
-          }
-          setIsLoading(false);
         }
-      }
+    }, []);
+
+    useEffect(() => {
+        void load(1, false);
+    }, [load]);
+
+    const loadMore = useCallback(() => {
+        if (isLoading || isLoadingMore || page >= totalPages) return;
+        void load(page + 1, true);
+    }, [isLoading, isLoadingMore, page, totalPages, load]);
+
+    const retry = useCallback(() => {
+        if (isLoading || isLoadingMore) return;
+        void load(1, false);
+    }, [isLoading, isLoadingMore, load]);
+
+    return {
+        rooms,
+        isLoading,
+        isLoadingMore,
+        error,
+        hasMore: page < totalPages,
+        loadMore,
+        retry,
     };
-
-    fetchRetry();
-
-    return () => {
-      isMounted = false;
-      controller.abort();
-    };
-  };
-
-  return {
-    rooms,
-    isLoading,
-    isLoadingMore,
-    error,
-    hasMore: nextUrl !== null,
-    loadMore,
-    retry,
-  };
 }

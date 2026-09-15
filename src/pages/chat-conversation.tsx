@@ -9,6 +9,7 @@ import { ContractCard } from "@/components/application/chat/contract-card";
 import { ContractProposalModal } from "@/components/application/chat/contract-proposal-modal";
 import { ChatInput } from "@/components/application/chat/chat-input";
 import { LoadingIndicator } from "@/components/application/loading-indicator/loading-indicator";
+import type { GigRetrieve } from "@/types/gig";
 import { api, ApiError } from "@/utils/api";
 import { cx } from "@/utils/cx";
 
@@ -67,18 +68,27 @@ export function ChatConversation() {
 
   // Fetch gig details when room is loaded
   useEffect(() => {
-    if (!currentRoom?.gig) return;
+    if (!currentRoom?.gigId) return;
 
     let isMounted = true;
 
     const fetchGig = async () => {
       try {
         setIsLoadingGig(true);
-        const response = await api<Gig>(
-          `/api/gigs/retrieve/${currentRoom.gig}/`,
+        const response = await api<GigRetrieve>(
+          `/gigs/retrieve/${currentRoom.gigId}`,
         );
         if (isMounted) {
-          setGig(response);
+          // Bridge to the legacy Gig shape consumed by the (not-yet-migrated,
+          // T17) contract proposal modal.
+          setGig({
+            id: response.id,
+            name: response.name,
+            talent: response.talentId,
+            price: Number(response.price),
+            price_type: response.priceType === "Hourly" ? "Horas" : "Fijo",
+            description: response.description,
+          });
         }
       } catch (err) {
         if (isMounted) {
@@ -98,29 +108,26 @@ export function ChatConversation() {
     return () => {
       isMounted = false;
     };
-  }, [currentRoom?.gig]);
+  }, [currentRoom?.gigId]);
 
   // Determine if current user is the gig owner (NOT the client_user)
   const isGigOwner =
     currentUser && currentRoom
-      ? currentUser.id !== currentRoom.client_user
+      ? currentUser.id !== currentRoom.clientUserId
       : false;
 
   // Determine if current user is the client
   const isClient =
     currentUser && currentRoom
-      ? currentUser.id === currentRoom.client_user
+      ? currentUser.id === currentRoom.clientUserId
       : false;
 
-  // Get other participant's name from room
-  const otherParticipantName =
-    currentRoom && currentUser
-      ? currentRoom.participant_names[
-          currentRoom.participants.indexOf(currentUser.id) === 0 ? 1 : 0
-        ]
-      : currentRoom
-        ? currentRoom.participant_names[0] || "Usuario"
-        : "Usuario";
+  // `/v1` rooms carry no participant names; show a role label until T19/T20.
+  const otherParticipantName = currentRoom
+    ? isGigOwner
+      ? "Cliente"
+      : "Talento"
+    : "Usuario";
 
   // Handle back navigation
   const handleBack = () => {

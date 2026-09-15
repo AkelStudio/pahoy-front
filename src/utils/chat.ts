@@ -1,4 +1,4 @@
-import type { ChatRoom, Message } from "@/types/legacy-chat";
+import type { Message } from "@/types/legacy-chat";
 
 /**
  * Sorts messages by timestamp in ascending order (oldest first).
@@ -107,25 +107,4 @@ export function truncatePreview(text: string | null | undefined, maxLength: numb
   if (!text || typeof text !== 'string') return '';
   if (text.length <= maxLength) return text;
   return text.slice(0, maxLength) + "…";
-}
-
-/**
- * Resolves the other participant's name from a chat room.
- * Finds the participant name that doesn't correspond to the current user.
- *
- * @param room - Chat room object
- * @param currentUserId - Current user's UUID
- * @returns Other participant's name
- */
-export function resolveOtherParticipant(room: ChatRoom, currentUserId: string): string {
-  const currentUserIndex = room.participants.indexOf(currentUserId);
-
-  // If current user not found, try to return first name
-  if (currentUserIndex === -1) {
-    return room.participant_names[0] || "Unknown";
-  }
-
-  // Return the name of the other participant
-  const otherIndex = currentUserIndex === 0 ? 1 : 0;
-  return room.participant_names[otherIndex] || "Unknown";
 }
