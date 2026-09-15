@@ -6,6 +6,7 @@ import { useNavigate } from "react-router";
 import { Button } from "@/components/base/buttons/button";
 import { Input } from "@/components/base/input/input";
 import { api, ApiError } from "@/utils/api";
+import { clearSession } from "@/utils/auth";
 
 export function ChangePassword() {
     const navigate = useNavigate();
@@ -15,9 +16,9 @@ export function ChangePassword() {
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [showSuccess, setShowSuccess] = useState(false);
     const [errors, setErrors] = useState<{
-        current_password?: string;
-        new_password?: string;
-        new_password_confirm?: string;
+        currentPassword?: string;
+        newPassword?: string;
+        newPasswordConfirm?: string;
     }>({});
 
     const handleSubmit = async (e: FormEvent) => {
@@ -27,15 +28,15 @@ export function ChangePassword() {
         const newErrors: typeof errors = {};
 
         if (!currentPassword.trim()) {
-            newErrors.current_password =
+            newErrors.currentPassword =
                 "La contraseña actual es requerida";
         }
         if (newPassword.length < 8) {
-            newErrors.new_password =
+            newErrors.newPassword =
                 "La nueva contraseña debe tener al menos 8 caracteres";
         }
         if (newPassword !== confirmPassword) {
-            newErrors.new_password_confirm = "Las contraseñas no coinciden";
+            newErrors.newPasswordConfirm = "Las contraseñas no coinciden";
         }
 
         if (Object.keys(newErrors).length > 0) {
@@ -46,29 +47,33 @@ export function ChangePassword() {
         // API call
         setIsSubmitting(true);
         try {
-            await api<{ detail: string }>("/api/auth/change-password/", {
+            await api("/auth/change-password", {
                 method: "POST",
                 body: {
-                    current_password: currentPassword,
-                    new_password: newPassword,
-                    new_password_confirm: confirmPassword,
+                    currentPassword: currentPassword,
+                    newPassword: newPassword,
+                    newPasswordConfirm: confirmPassword,
                 },
             });
+            // Changing the password revokes every session (including this one).
             setShowSuccess(true);
-            setTimeout(() => navigate("/profile"), 2000);
+            setTimeout(() => {
+                clearSession();
+                navigate("/login", { replace: true });
+            }, 1500);
         } catch (err) {
             if (err instanceof ApiError) {
                 const mapped: typeof errors = {};
-                if (err.fieldErrors.current_password) {
-                    mapped.current_password =
-                        err.fieldErrors.current_password[0];
+                if (err.fieldErrors.currentPassword) {
+                    mapped.currentPassword =
+                        err.fieldErrors.currentPassword[0];
                 }
-                if (err.fieldErrors.new_password) {
-                    mapped.new_password = err.fieldErrors.new_password[0];
+                if (err.fieldErrors.newPassword) {
+                    mapped.newPassword = err.fieldErrors.newPassword[0];
                 }
-                if (err.fieldErrors.new_password_confirm) {
-                    mapped.new_password_confirm =
-                        err.fieldErrors.new_password_confirm[0];
+                if (err.fieldErrors.newPasswordConfirm) {
+                    mapped.newPasswordConfirm =
+                        err.fieldErrors.newPasswordConfirm[0];
                 }
                 setErrors(mapped);
             }
@@ -123,15 +128,15 @@ export function ChangePassword() {
                         value={currentPassword}
                         onChange={(value) => {
                             setCurrentPassword(value);
-                            if (errors.current_password)
+                            if (errors.currentPassword)
                                 setErrors((prev) => ({
                                     ...prev,
-                                    current_password: undefined,
+                                    currentPassword: undefined,
                                 }));
                         }}
                         isRequired
-                        isInvalid={!!errors.current_password}
-                        hint={errors.current_password}
+                        isInvalid={!!errors.currentPassword}
+                        hint={errors.currentPassword}
                     />
 
                     <Input
@@ -142,15 +147,15 @@ export function ChangePassword() {
                         value={newPassword}
                         onChange={(value) => {
                             setNewPassword(value);
-                            if (errors.new_password)
+                            if (errors.newPassword)
                                 setErrors((prev) => ({
                                     ...prev,
-                                    new_password: undefined,
+                                    newPassword: undefined,
                                 }));
                         }}
                         isRequired
-                        isInvalid={!!errors.new_password}
-                        hint={errors.new_password}
+                        isInvalid={!!errors.newPassword}
+                        hint={errors.newPassword}
                     />
 
                     <Input
@@ -161,15 +166,15 @@ export function ChangePassword() {
                         value={confirmPassword}
                         onChange={(value) => {
                             setConfirmPassword(value);
-                            if (errors.new_password_confirm)
+                            if (errors.newPasswordConfirm)
                                 setErrors((prev) => ({
                                     ...prev,
-                                    new_password_confirm: undefined,
+                                    newPasswordConfirm: undefined,
                                 }));
                         }}
                         isRequired
-                        isInvalid={!!errors.new_password_confirm}
-                        hint={errors.new_password_confirm}
+                        isInvalid={!!errors.newPasswordConfirm}
+                        hint={errors.newPasswordConfirm}
                     />
 
                     {/* Success message */}

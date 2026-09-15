@@ -16,6 +16,7 @@ import {
 import { motion } from "motion/react";
 
 import { Button } from "@/components/base/buttons/button";
+import { Input } from "@/components/base/input/input";
 import {
     Dialog,
     DialogTrigger,
@@ -23,8 +24,8 @@ import {
     ModalOverlay,
 } from "@/components/application/modals/modal";
 import { useReverseGeocode } from "@/hooks/use-reverse-geocode";
-import { api } from "@/utils/api";
-import { clearToken } from "@/utils/auth";
+import { api, ApiError } from "@/utils/api";
+import { clearSession, getRefreshToken } from "@/utils/auth";
 import { fromGeoJSON } from "@/utils/coordinates";
 
 export function Profile() {
@@ -47,6 +48,7 @@ export function Profile() {
     const [showDeleteDialog, setShowDeleteDialog] = useState(false);
     const [isDeleting, setIsDeleting] = useState(false);
     const [deleteError, setDeleteError] = useState<string | null>(null);
+    const [deletePassword, setDeletePassword] = useState("");
 
     useEffect(() => {
         const fetchData = async () => {
@@ -98,12 +100,15 @@ export function Profile() {
     }, []);
 
     const handleLogout = async () => {
+        const refreshToken = getRefreshToken();
         try {
-            await api("/api/auth/logout/", { method: "POST" });
+            if (refreshToken) {
+                await api("/auth/logout", { method: "POST", body: { refreshToken } });
+            }
         } catch {
-            // Logout is best-effort — clear token regardless
+            // Logout is best-effort — clear the local session regardless.
         } finally {
-            clearToken();
+            clearSession();
             navigate("/");
         }
     };
@@ -112,13 +117,25 @@ export function Profile() {
         setIsDeleting(true);
         setDeleteError(null);
         try {
-            await api("/api/auth/delete-account/", { method: "DELETE" });
-            clearToken();
+            await api("/auth/delete-account", {
+                method: "POST",
+                body: { password: deletePassword },
+            });
+            clearSession();
             navigate("/");
-        } catch {
-            setDeleteError(
-                "No pudimos eliminar tu cuenta. Intenta de nuevo mas tarde.",
-            );
+        } catch (err) {
+            if (err instanceof ApiError) {
+                const fe = err.fieldErrors;
+                setDeleteError(
+                    fe._general?.[0] ??
+                        fe.password?.[0] ??
+                        "No pudimos eliminar tu cuenta. Intenta de nuevo mas tarde.",
+                );
+            } else {
+                setDeleteError(
+                    "No pudimos eliminar tu cuenta. Intenta de nuevo mas tarde.",
+                );
+            }
         } finally {
             setIsDeleting(false);
         }
@@ -397,6 +414,19 @@ export function Profile() {
                                         {deleteError}
                                     </p>
                                 )}
+                                <div className="mt-4 w-full text-left">
+                                    <Input
+                                        label="Contraseña"
+                                        type="password"
+                                        value={deletePassword}
+                                        onChange={(value) => {
+                                            setDeletePassword(value);
+                                            if (deleteError) setDeleteError(null);
+                                        }}
+                                        isRequired
+                                        isInvalid={!!deleteError}
+                                    />
+                                </div>
                                 <div className="mt-6 flex w-full flex-col gap-3">
                                     <Button
                                         color="primary-destructive"
@@ -405,6 +435,7 @@ export function Profile() {
                                         onClick={handleDeleteAccount}
                                         isLoading={isDeleting}
                                         showTextWhileLoading
+                                        isDisabled={!deletePassword}
                                     >
                                         {isDeleting
                                             ? "Eliminando..."
@@ -414,9 +445,11 @@ export function Profile() {
                                         color="secondary"
                                         size="lg"
                                         className="w-full"
-                                        onClick={() =>
-                                            setShowDeleteDialog(false)
-                                        }
+                                        onClick={() => {
+                                            setShowDeleteDialog(false);
+                                            setDeletePassword("");
+                                            setDeleteError(null);
+                                        }}
                                     >
                                         Cancelar
                                     </Button>

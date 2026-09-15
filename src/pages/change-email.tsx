@@ -15,7 +15,7 @@ export function ChangeEmail() {
     const [newEmailConfirm, setNewEmailConfirm] = useState("");
 
     useEffect(() => {
-        api<{ email: string }>("/api/auth/user/").then((data) => {
+        api<{ email: string }>("/auth/user").then((data) => {
             setCurrentEmail(data.email);
         }).catch(() => {
             // Non-critical — subtitle will just omit the email
@@ -24,8 +24,8 @@ export function ChangeEmail() {
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [errors, setErrors] = useState<{
         password?: string;
-        new_email?: string;
-        new_email_confirm?: string;
+        newEmail?: string;
+        newEmailConfirm?: string;
     }>({});
 
     const handleSubmit = async (e: FormEvent) => {
@@ -38,15 +38,15 @@ export function ChangeEmail() {
             newErrors.password = "La contraseña es requerida";
         }
         if (!newEmail.trim()) {
-            newErrors.new_email = "El nuevo correo es requerido";
+            newErrors.newEmail = "El nuevo correo es requerido";
         } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(newEmail.trim())) {
-            newErrors.new_email = "Ingresa un correo electrónico válido";
+            newErrors.newEmail = "Ingresa un correo electrónico válido";
         }
         if (!newEmailConfirm.trim()) {
-            newErrors.new_email_confirm =
+            newErrors.newEmailConfirm =
                 "La confirmación de correo es requerida";
         } else if (newEmail.trim() !== newEmailConfirm.trim()) {
-            newErrors.new_email_confirm = "Los correos no coinciden";
+            newErrors.newEmailConfirm = "Los correos no coinciden";
         }
 
         if (Object.keys(newErrors).length > 0) {
@@ -57,12 +57,12 @@ export function ChangeEmail() {
         // API call
         setIsSubmitting(true);
         try {
-            await api("/api/auth/change-email/", {
+            await api("/auth/change-email", {
                 method: "POST",
                 body: {
                     password: password,
-                    new_email: newEmail.trim(),
-                    new_email_confirm: newEmailConfirm.trim(),
+                    newEmail: newEmail.trim(),
+                    newEmailConfirm: newEmailConfirm.trim(),
                 },
             });
             navigate("/profile");
@@ -72,12 +72,12 @@ export function ChangeEmail() {
                 if (err.fieldErrors.password) {
                     mapped.password = err.fieldErrors.password[0];
                 }
-                if (err.fieldErrors.new_email) {
-                    mapped.new_email = err.fieldErrors.new_email[0];
+                if (err.fieldErrors.newEmail) {
+                    mapped.newEmail = err.fieldErrors.newEmail[0];
                 }
-                if (err.fieldErrors.new_email_confirm) {
-                    mapped.new_email_confirm =
-                        err.fieldErrors.new_email_confirm[0];
+                if (err.fieldErrors.newEmailConfirm) {
+                    mapped.newEmailConfirm =
+                        err.fieldErrors.newEmailConfirm[0];
                 }
                 setErrors(mapped);
             }
@@ -153,15 +153,15 @@ export function ChangeEmail() {
                         value={newEmail}
                         onChange={(value) => {
                             setNewEmail(value);
-                            if (errors.new_email)
+                            if (errors.newEmail)
                                 setErrors((prev) => ({
                                     ...prev,
-                                    new_email: undefined,
+                                    newEmail: undefined,
                                 }));
                         }}
                         isRequired
-                        isInvalid={!!errors.new_email}
-                        hint={errors.new_email}
+                        isInvalid={!!errors.newEmail}
+                        hint={errors.newEmail}
                     />
 
                     <Input
@@ -172,15 +172,15 @@ export function ChangeEmail() {
                         value={newEmailConfirm}
                         onChange={(value) => {
                             setNewEmailConfirm(value);
-                            if (errors.new_email_confirm)
+                            if (errors.newEmailConfirm)
                                 setErrors((prev) => ({
                                     ...prev,
-                                    new_email_confirm: undefined,
+                                    newEmailConfirm: undefined,
                                 }));
                         }}
                         isRequired
-                        isInvalid={!!errors.new_email_confirm}
-                        hint={errors.new_email_confirm}
+                        isInvalid={!!errors.newEmailConfirm}
+                        hint={errors.newEmailConfirm}
                     />
 
                     {/* Spacer to push button to bottom */}
