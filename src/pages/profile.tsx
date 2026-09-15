@@ -9,6 +9,7 @@ import {
     LogOut01,
     Mail01,
     MarkerPin01,
+    Shield01,
     Trash01,
     User01,
 } from "@untitledui/icons";
@@ -282,6 +283,18 @@ export function Profile() {
                         <Lock01 className="size-5 text-neutral-500" />
                         <span className="flex-1 text-left text-sm text-primary">
                             Cambiar contraseña
+                        </span>
+                        <ChevronRight className="size-5 text-neutral-400" />
+                    </button>
+
+                    {/* Verificación en dos pasos */}
+                    <button
+                        onClick={() => navigate("/profile/totp")}
+                        className="flex items-center gap-3 py-3"
+                    >
+                        <Shield01 className="size-5 text-neutral-500" />
+                        <span className="flex-1 text-left text-sm text-primary">
+                            Verificación en dos pasos
                         </span>
                         <ChevronRight className="size-5 text-neutral-400" />
                     </button>

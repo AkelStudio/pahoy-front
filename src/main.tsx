@@ -13,6 +13,7 @@ import { GigOverview } from "@/pages/gig-overview";
 import { HomeScreen } from "@/pages/home-screen";
 import { Login } from "@/pages/login";
 import { TotpVerify } from "@/pages/totp-verify";
+import { TotpSettings } from "@/pages/totp-settings";
 import { EditChambaScreen } from "@/pages/edit-chamba-screen";
 import { NuevaChambaScreen } from "@/pages/nueva-chamba-screen";
 import { NotFound } from "@/pages/not-found";
@@ -35,7 +36,7 @@ import { initializeNativeApp, setupDeepLinkListener } from "@/utils/capacitor";
 import "@/styles/globals.css";
 
 const NAV_ROUTES = ["/home", "/search", "/contracts", "/messages", "/profile", "/gigs"];
-const NO_NAV_ROUTES = ["/gigs/new", "/gigs/", "/profile/edit", "/profile/change-email", "/messages/", "/contracts/"];
+const NO_NAV_ROUTES = ["/gigs/new", "/gigs/", "/profile/edit", "/profile/totp", "/profile/change-email", "/messages/", "/contracts/"];
 
 /** Check if a path should have navigation hidden */
 function shouldHideNav(pathname: string): boolean {
@@ -145,6 +146,7 @@ function AnimatedRoutes() {
                     <Route path="/contracts/:contractId/confirm" element={<RequireAuth><RequireOnboarding><PageTransition><ContractConfirmationPage /></PageTransition></RequireOnboarding></RequireAuth>} />
                     <Route path="/profile" element={<RequireAuth><RequireOnboarding><PageTransition><Profile /></PageTransition></RequireOnboarding></RequireAuth>} />
                     <Route path="/profile/change-password" element={<RequireAuth><PageTransition><ChangePassword /></PageTransition></RequireAuth>} />
+                    <Route path="/profile/totp" element={<RequireAuth><PageTransition><TotpSettings /></PageTransition></RequireAuth>} />
                     <Route path="/profile/edit" element={<RequireAuth><RequireOnboarding><PageTransition><ProfileEdit /></PageTransition></RequireOnboarding></RequireAuth>} />
                     <Route path="/profile/change-email" element={<RequireAuth><RequireOnboarding><PageTransition><ChangeEmail /></PageTransition></RequireOnboarding></RequireAuth>} />
                     <Route path="*" element={<PageTransition><NotFound /></PageTransition>} />
