@@ -55,7 +55,9 @@ Legend: **Dep** = prerequisites · **Verify** = required validation before marki
   4. Add `newIdempotencyKey()`/`newMessageId()`.
 - **Dep:** T02.
 - **Verify:** unit tests: envelope parse, empty body, error mapping, 401 retry,
-  428/412 surfacing, idempotency header passthrough; no `/api/` references in the file.
+  428/412 surfacing, idempotency header passthrough; the `api()` transport uses only
+  `/v1` (the only `/api/*` literals remaining are inside the deprecated shim block,
+  removed in T22).
 
 ---
 
