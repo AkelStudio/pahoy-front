@@ -18,24 +18,10 @@ import { useCurrentUser } from "@/hooks/use-current-user";
 import { useReverseGeocode } from "@/hooks/use-reverse-geocode";
 import type { Page } from "@/types/common";
 import type { GigRetrieve, GigTalentInfo } from "@/types/gig";
+import type { Review } from "@/types/review";
 import { api, ApiError } from "@/utils/api";
 import { formatCoordinates, fromGeoJSON } from "@/utils/coordinates";
 import { formatMoney } from "@/utils/money";
-
-// --- Types ---
-
-// Legacy review shape (migrated in T21); `/v1` drops author names.
-interface Review {
-    id: string;
-    contract_id: string;
-    gig_name: string;
-    client_name: string;
-    talent_name: string;
-    client_review: string;
-    client_satisfaction: number | null;
-    talent_review: string;
-    talent_satisfaction: number | null;
-}
 
 // --- Component ---
 
@@ -64,10 +50,10 @@ export function GigOverview() {
         try {
             const [gigData, reviewData] = await Promise.all([
                 api<GigRetrieve>(`/gigs/retrieve/${id}`),
-                api<{ results: Review[] }>(`/api/reviews/list/?gig=${id}`),
+                api<Page<Review>>(`/reviews/list?gig=${id}`),
             ]);
             setGig(gigData);
-            setReviews(reviewData.results);
+            setReviews(reviewData.data);
         } catch {
             setError(true);
         } finally {
@@ -168,7 +154,7 @@ export function GigOverview() {
 
     // Calculate average rating from reviews
     const ratings = reviews
-        .map((r) => r.client_satisfaction)
+        .map((r) => r.clientSatisfaction)
         .filter((r): r is number => r != null);
     const avgRating =
         ratings.length > 0
@@ -646,26 +632,22 @@ function TalentCard({ talentInfo }: { talentInfo: GigTalentInfo }) {
 function ReviewCard({ review }: { review: Review }) {
     return (
         <div className="rounded-2xl border border-neutral-200 bg-white p-4">
-            {/* Header: avatar + name + rating */}
+            {/* Header: generic author + rating (`/v1` exposes no author names) */}
             <div className="flex items-center gap-3">
-                <div className="size-10 shrink-0 overflow-hidden rounded-full bg-neutral-100">
-                    <img
-                        src={`https://api.dicebear.com/7.x/avataaars/svg?seed=${encodeURIComponent(review.client_name)}`}
-                        alt={review.client_name}
-                        className="size-full object-cover"
-                    />
+                <div className="flex size-10 shrink-0 items-center justify-center rounded-full bg-neutral-100 text-sm font-semibold text-neutral-500">
+                    C
                 </div>
                 <div className="flex-1">
                     <span className="text-sm font-semibold text-primary">
-                        {review.client_name}
+                        Cliente
                     </span>
-                    {review.client_satisfaction != null && (
+                    {review.clientSatisfaction != null && (
                         <div className="mt-0.5 flex items-center gap-0.5">
                             {Array.from({ length: 5 }).map((_, i) => (
                                 <Star01
                                     key={i}
                                     className={`size-3.5 ${
-                                        i < review.client_satisfaction!
+                                        i < review.clientSatisfaction!
                                             ? "fill-amber-400 text-amber-400"
                                             : "fill-neutral-200 text-neutral-200"
                                     }`}
@@ -677,9 +659,9 @@ function ReviewCard({ review }: { review: Review }) {
             </div>
 
             {/* Review text */}
-            {review.client_review && (
+            {review.clientReview && (
                 <p className="mt-3 text-sm leading-relaxed text-secondary">
-                    {review.client_review}
+                    {review.clientReview}
                 </p>
             )}
         </div>
