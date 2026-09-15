@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
-import { Contract, GigDetail } from "@/types/chat";
+import { Contract, GigDetail } from "@/types/legacy-chat";
 import { api, ApiError } from "@/utils/api";
 
 export interface UseContractDetailReturn {

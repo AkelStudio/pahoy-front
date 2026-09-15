@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
 import { ContractCard } from "../contract-card";
 import * as api from "@/utils/api";
-import type { Contract } from "@/types/chat";
+import type { Contract } from "@/types/legacy-chat";
 
 // Mock the api module
 vi.mock("@/utils/api", () => ({

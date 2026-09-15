@@ -7,7 +7,7 @@ import { Badge } from "@/components/base/badges/badges";
 import { Button } from "@/components/base/buttons/button";
 import { useContractDetail } from "@/hooks/use-contract-detail";
 import { useCurrentUser } from "@/hooks/use-current-user";
-import { CONTRACT_TIMELINE_STEPS } from "@/types/chat";
+import { CONTRACT_TIMELINE_STEPS } from "@/types/legacy-chat";
 import { cx } from "@/utils/cx";
 
 const getStatusColor = (status: string) => {

@@ -113,22 +113,7 @@ export class ApiError extends Error {
     }
 }
 
-export interface PageMeta {
-    page: number;
-    pageSize: number;
-    total: number;
-    totalPages: number;
-}
-
-export interface Page<T> {
-    data: T[];
-    meta: PageMeta;
-}
-
-export interface CursorPage<T> {
-    data: T[];
-    meta: { nextCursor: string | null };
-}
+export type { CursorPage, Page, PageMeta } from "@/types/common";
 
 export interface RequestOptions {
     method?: "GET" | "POST" | "PATCH" | "PUT" | "DELETE";

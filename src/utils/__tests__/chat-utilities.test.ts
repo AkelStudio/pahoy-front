@@ -7,7 +7,7 @@ import {
   resolveOtherParticipant,
   deduplicateMessages,
 } from "@/utils/chat";
-import { Message, ChatRoom } from "@/types/chat";
+import { Message, ChatRoom } from "@/types/legacy-chat";
 
 const mockRoomId = "550e8400-e29b-41d4-a716-446655440000";
 const mockUserId = "660e8400-e29b-41d4-a716-446655440001";

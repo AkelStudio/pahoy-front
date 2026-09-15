@@ -1,4 +1,4 @@
-import type { ChatRoom, Message } from "@/types/chat";
+import type { ChatRoom, Message } from "@/types/legacy-chat";
 
 /**
  * Sorts messages by timestamp in ascending order (oldest first).

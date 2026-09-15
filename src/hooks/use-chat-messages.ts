@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api, apiMultipart, ApiError } from "@/utils/api";
-import { Message, PaginatedResponse } from "@/types/chat";
+import { Message, PaginatedResponse } from "@/types/legacy-chat";
 import { isValidMessageContent, sortMessages } from "@/utils/chat";
 
 export interface UseChatMessagesReturn {

@@ -1,3 +1,4 @@
+import type { MediaPresignResponse, MediaUploadScope } from "@/types/media";
 import { api } from "@/utils/api";
 
 /**
@@ -6,13 +7,9 @@ import { api } from "@/utils/api";
  * → send the returned `key` in the resource payload.
  */
 
-export type UploadScope = "profile" | "gig" | "message";
+export type UploadScope = MediaUploadScope;
 
-export interface MediaPresignResponse {
-    url: string;
-    key: string;
-    headers: Record<string, string>;
-}
+export type { MediaPresignResponse };
 
 /** Mirrors the backend allow-list; validated early for UX. */
 export const ALLOWED_UPLOAD_TYPES = [

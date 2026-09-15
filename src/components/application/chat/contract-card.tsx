@@ -5,7 +5,7 @@ import { Badge } from "@/components/base/badges/badges";
 import { Button } from "@/components/base/buttons/button";
 import { api } from "@/utils/api";
 import { formatMessageTimestamp } from "@/utils/chat";
-import type { Contract } from "@/types/chat";
+import type { Contract } from "@/types/legacy-chat";
 
 export interface ContractCardProps {
   contractId: string;

@@ -124,9 +124,13 @@ Legend: **Dep** = prerequisites · **Verify** = required validation before marki
 ### T08 — v1 type models
 - **Goal:** camelCase models matching `openapi.json`.
 - **Files:** `src/types/common.ts`, `user.ts`, `profile.ts`, `gig.ts`, `contract.ts`,
-  `chat.ts`, `review.ts`, `media.ts`; delete `src/types/gig.ts` legacy shapes as replaced.
+  `chat.ts`, `review.ts`, `media.ts`; `src/types/legacy-chat.ts` (deprecated legacy
+  DRF shapes kept so unmigrated consumers still compile — removed in T22);
+  `src/utils/enums.ts`, `src/utils/money.ts`.
 - **Steps:** define types per design §4; add `utils/enums.ts` (English → Spanish labels)
-  and `utils/money.ts` (`formatMoney`).
+  and `utils/money.ts` (`formatMoney`, string-safe); move shared `Page`/`CursorPage`/
+  `ApiErrorEnvelope`/`PriceType`/`ContractStatus` into `types/common.ts` and repoint
+  not-yet-migrated consumers to `types/legacy-chat.ts` (import-path only).
 - **Dep:** —
 - **Verify:** `tsc` with types wired to new `api()` signatures; unit tests for
   `enums`/`money`.

@@ -7,7 +7,7 @@ import { LoadingIndicator } from "@/components/application/loading-indicator/loa
 import { Tabs } from "@/components/application/tabs/tabs";
 import { Button } from "@/components/base/buttons/button";
 import { useContractsList } from "@/hooks/use-contracts-list";
-import type { ContractListItem } from "@/types/chat";
+import type { ContractListItem } from "@/types/legacy-chat";
 
 /** Format a price as currency (e.g., "$1,500") */
 function formatPrice(price: number): string {

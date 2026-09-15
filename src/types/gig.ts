@@ -1,15 +1,46 @@
+import type { PriceType } from "@/types/common";
+
+/** `GigResponse` — `/v1/gigs/list|create|update`. `price` is a decimal string. */
 export interface Gig {
-  id: string; // UUID
-  talent: string; // UUID
-  name: string;
-  description: string;
-  gig_front_img?: string | null; // URI or null
-  gig_secong_img?: string | null; // URI or null
-  gig_third_img?: string | null; // URI or null
-  price: number;
-  price_type: "Fijo" | "Horas";
-  is_active: boolean;
-  tags?: string[] | null;
-  created_at: string; // ISO datetime
-  updated_at: string; // ISO datetime
+    id: string;
+    talentId: string;
+    name: string;
+    description: string;
+    gigFrontImg: string | null;
+    gigSecondImg: string | null;
+    gigThirdImg: string | null;
+    price: string;
+    priceType: PriceType;
+    isActive: boolean;
+    tags: string[] | null;
+    createdAt: string;
+    updatedAt: string;
+    version: number;
 }
+
+/** `talentInfo` on `GigRetrieveResponse` (no rating/isVerified in `/v1`). */
+export interface GigTalentInfo {
+    firstName: string | null;
+    lastName: string | null;
+    bio: string | null;
+    profilePic: string | null;
+    location: [number, number] | null;
+}
+
+export interface GigRetrieve extends Gig {
+    talentInfo: GigTalentInfo;
+}
+
+export interface GigCreatePayload {
+    name: string;
+    description: string;
+    gigFrontImg?: string;
+    gigSecondImg?: string;
+    gigThirdImg?: string;
+    price: string;
+    priceType: PriceType;
+    tags?: string[];
+    isActive?: boolean;
+}
+
+export type GigUpdatePayload = Partial<GigCreatePayload>;

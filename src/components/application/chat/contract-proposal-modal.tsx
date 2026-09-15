@@ -3,7 +3,7 @@ import { Dialog, Modal, ModalOverlay } from "@/components/application/modals/mod
 import { Button } from "@/components/base/buttons/button";
 import { Input } from "@/components/base/input/input";
 import { api, ApiError } from "@/utils/api";
-import type { Contract, CreateContractPayload, Message } from "@/types/chat";
+import type { Contract, CreateContractPayload, Message } from "@/types/legacy-chat";
 
 export interface ContractProposalModalProps {
     isOpen: boolean;

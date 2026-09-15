@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, vi } from "vitest";
-import type { ChatRoom, Message } from "@/types/chat";
+import type { ChatRoom, Message } from "@/types/legacy-chat";
 import {
   sortMessages,
   deduplicateMessages,

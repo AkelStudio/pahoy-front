@@ -1,0 +1,35 @@
+import type { ContractStatus, PriceType } from "@/types/common";
+
+/** `ContractResponse` — plain contract (no counterparty fields). */
+export interface Contract {
+    id: string;
+    gigId: string;
+    clientId: string | null;
+    status: ContractStatus;
+    price: string | null;
+    priceType: PriceType;
+    createdAt: string;
+    updatedAt: string;
+    version: number;
+}
+
+/** Enriched `GET /v1/contracts/list` item. */
+export interface ContractListItem extends Contract {
+    gigName: string;
+    gigFrontImage: string | null;
+    counterpartyName: string | null;
+    counterpartyVerified: boolean | null;
+    counterpartyProfilePic: string | null;
+}
+
+export interface CreateContractPayload {
+    gig: string;
+    price?: string;
+    priceType?: PriceType;
+}
+
+export interface ContractUpdatePayload {
+    status?: ContractStatus;
+    price?: string;
+    priceType?: PriceType;
+}
