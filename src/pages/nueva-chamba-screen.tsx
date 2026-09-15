@@ -7,7 +7,8 @@ import { Button } from "@/components/base/buttons/button";
 import { Input } from "@/components/base/input/input";
 import { TextArea } from "@/components/base/textarea/textarea";
 import { ImageCropper } from "@/components/application/image-cropper/image-cropper";
-import { apiMultipart, ApiError } from "@/utils/api";
+import { api, ApiError } from "@/utils/api";
+import { uploadFile } from "@/utils/media";
 
 interface ImageUploadSlotProps {
     label: string;
@@ -244,26 +245,29 @@ export function NuevaChambaScreen() {
         return Object.keys(newErrors).length === 0;
     };
 
-    const buildFormData = (): FormData => {
-        const formData = new FormData();
-        formData.append("name", name.trim());
-        formData.append("description", description.trim());
-        formData.append("price", price.trim());
-        formData.append("price_type", priceType);
-        formData.append("is_active", String(isActive));
+    const buildPayload = async (): Promise<Record<string, unknown>> => {
+        const payload: Record<string, unknown> = {
+            name: name.trim(),
+            description: description.trim(),
+            price: price.trim(),
+            price_type: priceType,
+            is_active: isActive,
+        };
         if (tags.trim()) {
-            formData.append("tags", tags.trim());
+            payload.tags = tags.trim();
         }
+        // Presign -> PUT each image -> send storage keys.
+        // (The /v1 JSON body/OCC migration is T15.)
         if (frontImage.blob) {
-            formData.append("gig_front_img", frontImage.blob, "front.jpg");
+            payload.gig_front_img = await uploadFile(frontImage.blob, "gig");
         }
         if (secondImage.blob) {
-            formData.append("gig_secong_img", secondImage.blob, "second.jpg");
+            payload.gig_secong_img = await uploadFile(secondImage.blob, "gig");
         }
         if (thirdImage.blob) {
-            formData.append("gig_third_img", thirdImage.blob, "third.jpg");
+            payload.gig_third_img = await uploadFile(thirdImage.blob, "gig");
         }
-        return formData;
+        return payload;
     };
 
     const handleSubmit = async (e: FormEvent) => {
@@ -272,8 +276,8 @@ export function NuevaChambaScreen() {
 
         setIsSubmitting(true);
         try {
-            const formData = buildFormData();
-            await apiMultipart("/api/gigs/create/", { method: "POST", body: formData });
+            const payload = await buildPayload();
+            await api("/api/gigs/create/", { method: "POST", body: payload });
             navigate("/gigs");
         } catch (err) {
             if (err instanceof ApiError) {

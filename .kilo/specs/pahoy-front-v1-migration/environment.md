@@ -92,6 +92,14 @@ VITE_SOCKET_URL=http://localhost:4001
    (`location: ["latitude/longitude required (none set yet)"]`) when the user has
    none. Explicit `?latitude=&longitude=` works. T09's home screen catches this and
    shows the empty state; it populates once the user sets a location (T07).
+6. **Stored media keys have no read URL.** `presign` only signs **PUT**
+   (`PutObjectCommand`); there is no GET presign and the local bucket is
+   `private`. `ProfileResponse.profilePic` and `Gig.*Img` are raw storage **keys**
+   (`<userId>/<scope>/<name>`), so they cannot be used directly as `<img src>`.
+   Needs a backend/deployment decision (public bucket or ingress/CDN read, or a
+   GET/download presign endpoint) — tracked as OQ-F10. Until then, T13 previews
+   the freshly uploaded image from a local object URL; persisted images will not
+   render.
 
 ## 8. Session note
 

@@ -241,6 +241,7 @@ same screens, same flows, adapted transport, data model, and lifecycle rules.
 | OQ-F7 | Delete-gig and contract cancel/update endpoints — are they in the UI yet? | Migrate only what is currently surfaced; keep helpers ready. |
 | OQ-F8 | Refresh token storage: `localStorage` vs Capacitor Secure Storage? | Keep `localStorage` for parity; note follow-up hardening. |
 | OQ-F9 | **Backend gap:** no endpoint/field reports whether TOTP is currently enabled (`UserResponse` has no `totpEnabled`). | Track a local `totpEnabled` hint persisted after `confirm`/`disable`; confirm with backend if a status field can be added. Settings actions remain safe without it. |
+| OQ-F10 | **Backend/deployment gap:** stored media keys have no read URL (PUT-only presign, private bucket). | Add a GET/download presign or expose read via CDN/ingress (`S3_PUBLIC_ENDPOINT`); until then the UI cannot display persisted `profilePic`/gig images. |
 
 ---
 

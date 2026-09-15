@@ -10,7 +10,8 @@ import { LocationSection } from "@/components/application/location/location-sect
 import type { Profile } from "@/types/profile";
 import type { User } from "@/types/user";
 import { fromGeoJSON } from "@/utils/coordinates";
-import { api, apiMultipart, ApiError } from "@/utils/api";
+import { api, ApiError } from "@/utils/api";
+import { uploadFile } from "@/utils/media";
 
 export function ProfileEdit() {
     const navigate = useNavigate();
@@ -91,13 +92,15 @@ export function ProfileEdit() {
         setPicError(null);
         setIsUploadingPic(true);
         try {
-            const formData = new FormData();
-            formData.append("profile_pic", blob, "profile.jpg");
-            const result = await apiMultipart<{ profile_pic: string | null }>(
-                "/api/profile/update/",
-                { method: "PATCH", body: formData },
-            );
-            setProfilePicUrl(result.profile_pic);
+            // Presign -> PUT the blob -> send the storage key.
+            const key = await uploadFile(blob, "profile");
+            await api("/api/profile/update/", {
+                method: "PATCH",
+                body: { profile_pic: key },
+            });
+            // Immediate local preview; persisted keys need a read URL (see
+            // environment.md media-read gap).
+            setProfilePicUrl(URL.createObjectURL(blob));
         } catch {
             setPicError("No se pudo subir la imagen");
         } finally {

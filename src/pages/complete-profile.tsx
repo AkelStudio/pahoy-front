@@ -9,7 +9,8 @@ import { InputBase } from "@/components/base/input/input";
 import { HintText } from "@/components/base/input/hint-text";
 import { Label } from "@/components/base/input/label";
 import { ImageCropper } from "@/components/application/image-cropper/image-cropper";
-import { api, apiMultipart, ApiError } from "@/utils/api";
+import { api, ApiError } from "@/utils/api";
+import { uploadFile } from "@/utils/media";
 import { updateUserLocation } from "@/utils/user-location";
 
 interface Profile {
@@ -181,19 +182,23 @@ export function CompleteProfile() {
         setIsSubmitting(true);
 
         try {
-            const formData = new FormData();
-            formData.append("first_name", firstName.trim());
-            formData.append("last_name", lastName.trim());
-            formData.append("birth_date", birthDate);
-            formData.append("document_id", `${documentType}-${documentNumber.trim()}`);
-            if (phoneNumber.trim()) formData.append("phone_number", phoneNumber.trim());
-            if (bio.trim()) formData.append("bio", bio.trim());
-            if (profilePicBlob) formData.append("profile_pic", profilePicBlob, "profile.jpg");
-            formData.append("onboarding_complete", "true");
+            // Presign -> PUT the avatar -> send the storage key in the payload.
+            const profilePicKey = profilePicBlob
+                ? await uploadFile(profilePicBlob, "profile")
+                : undefined;
 
-            await apiMultipart<Profile>("/api/profile/update/", {
+            await api("/api/profile/update/", {
                 method: "PATCH",
-                body: formData,
+                body: {
+                    first_name: firstName.trim(),
+                    last_name: lastName.trim(),
+                    birth_date: birthDate,
+                    document_id: `${documentType}-${documentNumber.trim()}`,
+                    ...(phoneNumber.trim() ? { phone_number: phoneNumber.trim() } : {}),
+                    ...(bio.trim() ? { bio: bio.trim() } : {}),
+                    ...(profilePicKey ? { profile_pic: profilePicKey } : {}),
+                    onboarding_complete: true,
+                },
             });
 
             setShowSuccess(true);
