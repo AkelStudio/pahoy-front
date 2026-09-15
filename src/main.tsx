@@ -28,8 +28,8 @@ import { ContractDetailPage } from "@/pages/contract-detail";
 import { OfflineIndicator } from "@/components/application/offline-indicator/offline-indicator";
 import { RouteProvider } from "@/providers/router-provider";
 import { ThemeProvider } from "@/providers/theme-provider";
-import { api, validateToken } from "@/utils/api";
-import { getToken } from "@/utils/auth";
+import { api } from "@/utils/api";
+import { getAccessToken, onSessionEnded } from "@/utils/auth";
 import { initializeNativeApp, setupDeepLinkListener } from "@/utils/capacitor";
 import "@/styles/globals.css";
 
@@ -41,20 +41,20 @@ function shouldHideNav(pathname: string): boolean {
     return NO_NAV_ROUTES.some((r) => pathname.startsWith(r)) && pathname !== "/messages";
 }
 
-/** Splash route that auto-redirects to /home if a valid token exists */
+/** Splash route that auto-redirects to /home if a valid session exists */
 function SplashGuard() {
-    const [checking, setChecking] = useState(() => !!getToken());
+    const [checking, setChecking] = useState(() => !!getAccessToken());
     const [isValid, setIsValid] = useState(false);
 
     useEffect(() => {
-        if (!getToken()) {
+        if (!getAccessToken()) {
             setChecking(false);
             return;
         }
-        validateToken().then((valid) => {
-            setIsValid(valid);
-            setChecking(false);
-        });
+        api("/auth/user")
+            .then(() => setIsValid(true))
+            .catch(() => setIsValid(false))
+            .finally(() => setChecking(false));
     }, []);
 
     if (checking) return null;
@@ -71,7 +71,7 @@ function SplashGuard() {
 
 /** Protects routes that require authentication */
 function RequireAuth({ children }: { children: React.ReactNode }) {
-    if (!getToken()) {
+    if (!getAccessToken()) {
         return <Navigate to="/" replace />;
     }
     return <>{children}</>;
@@ -110,7 +110,7 @@ function AnimatedRoutes() {
 
     useEffect(() => {
         setupDeepLinkListener((path) => {
-            if (!getToken()) {
+            if (!getAccessToken()) {
                 sessionStorage.setItem("deepLinkTarget", path);
                 navigate("/login", { replace: true });
             } else {
@@ -118,6 +118,9 @@ function AnimatedRoutes() {
             }
         });
     }, [navigate]);
+
+    // A failed/revoked refresh clears the session in the transport layer; route to login.
+    useEffect(() => onSessionEnded(() => navigate("/", { replace: true })), [navigate]);
 
     return (
         <>

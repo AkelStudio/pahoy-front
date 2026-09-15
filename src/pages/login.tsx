@@ -6,7 +6,16 @@ import { useNavigate } from "react-router";
 import { Button } from "@/components/base/buttons/button";
 import { Input } from "@/components/base/input/input";
 import { api, ApiError } from "@/utils/api";
-import { setToken } from "@/utils/auth";
+import { setSession } from "@/utils/auth";
+
+interface LoginResponse {
+    accessToken?: string;
+    refreshToken?: string;
+    user?: unknown;
+    /** Present instead of tokens when the account has TOTP enabled (handled in T05). */
+    requires2fa?: boolean;
+    tempToken?: string;
+}
 
 export function Login() {
     const navigate = useNavigate();
@@ -41,15 +50,22 @@ export function Login() {
 
         setIsSubmitting(true);
         try {
-            const response = await api<{ token: string }>("/api/auth/login/", {
+            const response = await api<LoginResponse>("/auth/login", {
                 method: "POST",
+                auth: false,
                 body: {
                     email: email.trim(),
                     password,
                 },
             });
 
-            setToken(response.token);
+            // The TOTP interrupt step is implemented in T05.
+            if (response.requires2fa || !response.accessToken || !response.refreshToken) {
+                setGeneralError("Se requiere verificación en dos pasos. Intenta de nuevo.");
+                return;
+            }
+
+            setSession(response.accessToken, response.refreshToken);
             navigate("/home");
         } catch (err) {
             if (err instanceof ApiError) {
@@ -57,14 +73,6 @@ export function Login() {
 
                 if (fe._general) {
                     setGeneralError(fe._general[0]);
-                } else if (fe.non_field_errors) {
-                    setGeneralError(fe.non_field_errors[0]);
-                } else if (fe.detail) {
-                    setGeneralError(
-                        Array.isArray(fe.detail)
-                            ? fe.detail[0]
-                            : "Usuario o contraseña incorrectos. Revisa e intenta de nuevo",
-                    );
                 } else {
                     const newErrors: typeof errors = {};
                     if (fe.email) newErrors.email = fe.email[0];

@@ -6,7 +6,13 @@ import { useNavigate } from "react-router";
 import { Button } from "@/components/base/buttons/button";
 import { Input } from "@/components/base/input/input";
 import { api, ApiError } from "@/utils/api";
-import { setToken } from "@/utils/auth";
+import { setSession } from "@/utils/auth";
+
+interface AuthResponse {
+    accessToken: string;
+    refreshToken: string;
+    user: unknown;
+}
 
 export function Signup() {
     const navigate = useNavigate();
@@ -51,18 +57,19 @@ export function Signup() {
 
         setIsSubmitting(true);
         try {
-            const data = await api<{ token: string }>("/api/auth/register/", {
+            const data = await api<AuthResponse>("/auth/register", {
                 method: "POST",
+                auth: false,
                 body: {
                     username: username.trim(),
                     email: email.trim(),
                     password,
-                    password_confirm: confirmPassword,
+                    passwordConfirm: confirmPassword,
                 },
             });
 
-            // Registration successful — store token and go straight to home
-            setToken(data.token);
+            // Registration successful — store the token pair and go straight to home.
+            setSession(data.accessToken, data.refreshToken);
             navigate("/home");
         } catch (err) {
             if (err instanceof ApiError) {
@@ -78,12 +85,8 @@ export function Signup() {
                 if (fe.password) {
                     newErrors.password = fe.password[0];
                 }
-                if (fe.password_confirm) {
-                    newErrors.confirmPassword = fe.password_confirm[0];
-                }
-                if (fe.non_field_errors) {
-                    // Show generic errors on password confirm field
-                    newErrors.confirmPassword = fe.non_field_errors[0];
+                if (fe.passwordConfirm) {
+                    newErrors.confirmPassword = fe.passwordConfirm[0];
                 }
                 if (fe._general) {
                     newErrors.confirmPassword = fe._general[0];
