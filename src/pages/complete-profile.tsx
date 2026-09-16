@@ -9,13 +9,11 @@ import { InputBase } from "@/components/base/input/input";
 import { HintText } from "@/components/base/input/hint-text";
 import { Label } from "@/components/base/input/label";
 import { ImageCropper } from "@/components/application/image-cropper/image-cropper";
+import type { Profile } from "@/types/profile";
 import { api, ApiError } from "@/utils/api";
 import { uploadFile } from "@/utils/media";
+import { updateProfile } from "@/utils/profile";
 import { updateUserLocation } from "@/utils/user-location";
-
-interface Profile {
-    onboarding_complete: boolean;
-}
 
 interface ProfileFormErrors {
     first_name?: string;
@@ -63,13 +61,11 @@ export function CompleteProfile() {
     const [showSuccess, setShowSuccess] = useState(false);
 
     useEffect(() => {
-        api<Profile>("/api/profile/retrieve/").then(
-            (profile) => {
-                if (profile.onboarding_complete) {
-                    navigate("/home", { replace: true });
-                }
-            },
-        );
+        api<Profile>("/profile/retrieve").then((profile) => {
+            if (profile.onboardingComplete) {
+                navigate("/home", { replace: true });
+            }
+        });
     }, [navigate]);
 
     // Clean up object URLs on unmount
@@ -187,18 +183,14 @@ export function CompleteProfile() {
                 ? await uploadFile(profilePicBlob, "profile")
                 : undefined;
 
-            await api("/api/profile/update/", {
-                method: "PATCH",
-                body: {
-                    first_name: firstName.trim(),
-                    last_name: lastName.trim(),
-                    birth_date: birthDate,
-                    document_id: `${documentType}-${documentNumber.trim()}`,
-                    ...(phoneNumber.trim() ? { phone_number: phoneNumber.trim() } : {}),
-                    ...(bio.trim() ? { bio: bio.trim() } : {}),
-                    ...(profilePicKey ? { profile_pic: profilePicKey } : {}),
-                    onboarding_complete: true,
-                },
+            await updateProfile({
+                firstName: firstName.trim(),
+                lastName: lastName.trim(),
+                birthDate,
+                documentId: `${documentType}-${documentNumber.trim()}`,
+                ...(phoneNumber.trim() ? { phoneNumber: phoneNumber.trim() } : {}),
+                ...(bio.trim() ? { bio: bio.trim() } : {}),
+                ...(profilePicKey ? { profilePic: profilePicKey } : {}),
             });
 
             setShowSuccess(true);
@@ -207,13 +199,13 @@ export function CompleteProfile() {
             if (err instanceof ApiError) {
                 const fe = err.fieldErrors;
                 const newErrors: ProfileFormErrors = {};
-                if (fe.first_name) newErrors.first_name = fe.first_name[0];
-                if (fe.last_name) newErrors.last_name = fe.last_name[0];
-                if (fe.birth_date) newErrors.birth_date = fe.birth_date[0];
-                if (fe.document_id) newErrors.document_id = fe.document_id[0];
-                if (fe.phone_number) newErrors.phone_number = fe.phone_number[0];
+                if (fe.firstName) newErrors.first_name = fe.firstName[0];
+                if (fe.lastName) newErrors.last_name = fe.lastName[0];
+                if (fe.birthDate) newErrors.birth_date = fe.birthDate[0];
+                if (fe.documentId) newErrors.document_id = fe.documentId[0];
+                if (fe.phoneNumber) newErrors.phone_number = fe.phoneNumber[0];
                 if (fe.bio) newErrors.bio = fe.bio[0];
-                if (fe.profile_pic) newErrors.profile_pic = fe.profile_pic[0];
+                if (fe.profilePic) newErrors.profile_pic = fe.profilePic[0];
                 setErrors(newErrors);
             }
         } finally {

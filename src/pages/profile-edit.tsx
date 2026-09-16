@@ -12,6 +12,7 @@ import type { User } from "@/types/user";
 import { fromGeoJSON } from "@/utils/coordinates";
 import { api, ApiError } from "@/utils/api";
 import { uploadFile } from "@/utils/media";
+import { updateProfile } from "@/utils/profile";
 
 export function ProfileEdit() {
     const navigate = useNavigate();
@@ -94,10 +95,7 @@ export function ProfileEdit() {
         try {
             // Presign -> PUT the blob -> send the storage key.
             const key = await uploadFile(blob, "profile");
-            await api("/api/profile/update/", {
-                method: "PATCH",
-                body: { profile_pic: key },
-            });
+            await updateProfile({ profilePic: key });
             // Immediate local preview; persisted keys need a read URL (see
             // environment.md media-read gap).
             setProfilePicUrl(URL.createObjectURL(blob));
@@ -136,14 +134,11 @@ export function ProfileEdit() {
         // API call
         setIsSubmitting(true);
         try {
-            await api("/api/profile/update/", {
-                method: "PATCH",
-                body: {
-                    first_name: firstName.trim(),
-                    last_name: lastName.trim(),
-                    bio: bio.trim(),
-                    phone_number: phoneNumber.trim(),
-                },
+            await updateProfile({
+                firstName: firstName.trim(),
+                lastName: lastName.trim(),
+                bio: bio.trim(),
+                phoneNumber: phoneNumber.trim(),
             });
             setShowSuccess(true);
             setTimeout(() => setShowSuccess(false), 3000);
@@ -151,10 +146,10 @@ export function ProfileEdit() {
             if (err instanceof ApiError) {
                 const mapped: typeof errors = {};
                 const fe = err.fieldErrors;
-                if (fe.first_name) mapped.first_name = fe.first_name[0];
-                if (fe.last_name) mapped.last_name = fe.last_name[0];
+                if (fe.firstName) mapped.first_name = fe.firstName[0];
+                if (fe.lastName) mapped.last_name = fe.lastName[0];
                 if (fe.bio) mapped.bio = fe.bio[0];
-                if (fe.phone_number) mapped.phone_number = fe.phone_number[0];
+                if (fe.phoneNumber) mapped.phone_number = fe.phoneNumber[0];
                 setErrors(mapped);
             }
         } finally {
