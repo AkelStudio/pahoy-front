@@ -8,6 +8,7 @@ import { Button } from "@/components/base/buttons/button";
 import type { Page } from "@/types/common";
 import type { Gig } from "@/types/gig";
 import { api, ApiError } from "@/utils/api";
+import { setGigVersion, updateGig } from "@/utils/gig";
 
 type TabFilter = "todas" | "activas" | "inactivas";
 
@@ -33,6 +34,9 @@ export function ChambasScreen() {
             const response = await api<Page<Gig>>(
                 `/gigs/my-gigs${params}`
             );
+            response.data.forEach((gig) =>
+                setGigVersion(gig.id, gig.version)
+            );
             setGigs(response.data);
         } catch (err) {
             if (err instanceof ApiError && err.status !== 401) {
@@ -43,25 +47,33 @@ export function ChambasScreen() {
         }
     };
 
-    // Toggle gig active status
-    // TODO(T15): migrate to /v1/gigs/update/:gigId with If-Match + captured version.
+    // Toggle gig active status (`PATCH /v1/gigs/update/:gigId` with If-Match).
+    // `updateGig` refreshes the version and retries once on 412/428; on a final
+    // failure we refetch the row before reverting the optimistic toggle.
     const handleToggleStatus = async (gigId: string, isActive: boolean) => {
         // Optimistic update
         setGigs((prev) =>
             prev.map((g) => (g.id === gigId ? { ...g, isActive } : g))
         );
         try {
-            await api(`/api/gigs/update/${gigId}/`, {
-                method: "PATCH",
-                body: { is_active: isActive },
-            });
+            await updateGig(gigId, { isActive });
         } catch {
-            // Revert on failure
-            setGigs((prev) =>
-                prev.map((g) =>
-                    g.id === gigId ? { ...g, isActive: !isActive } : g
-                )
-            );
+            try {
+                const fresh = await api<Gig>(`/gigs/retrieve/${gigId}`);
+                setGigVersion(gigId, fresh.version);
+                setGigs((prev) =>
+                    prev.map((g) =>
+                        g.id === gigId ? { ...g, isActive: fresh.isActive } : g
+                    )
+                );
+            } catch {
+                // Revert on failure
+                setGigs((prev) =>
+                    prev.map((g) =>
+                        g.id === gigId ? { ...g, isActive: !isActive } : g
+                    )
+                );
+            }
         }
     };
 
