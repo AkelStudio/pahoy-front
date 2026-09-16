@@ -1,8 +1,9 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
+import { MemoryRouter } from "react-router";
 import { ContractCard } from "../contract-card";
 import * as api from "@/utils/api";
-import type { Contract } from "@/types/legacy-chat";
+import type { Contract } from "@/types/contract";
 
 // Mock the api module
 vi.mock("@/utils/api", () => ({
@@ -11,16 +12,34 @@ vi.mock("@/utils/api", () => ({
 
 const mockContract: Contract = {
   id: "contract-123",
-  gig: "Test Gig: Reparación de aires y neveras",
-  client: "client-uuid",
-  client_username: "client_user",
-  talent_username: "talent_user",
-  status: "Activo",
-  price: 18,
-  price_type: "Horas",
-  created_at: "2024-01-01T00:00:00Z",
-  updated_at: "2024-01-02T00:00:00Z",
+  gigId: "gig-123",
+  clientId: "client-uuid",
+  status: "Active",
+  price: "18",
+  priceType: "Hourly",
+  createdAt: "2024-01-01T00:00:00Z",
+  updatedAt: "2024-01-02T00:00:00Z",
+  version: 1,
 };
+
+function renderCard(props: {
+  isOwnMessage: boolean;
+  isClient: boolean;
+  gigName?: string;
+  contractId?: string;
+}) {
+  return render(
+    <MemoryRouter>
+      <ContractCard
+        contractId={props.contractId ?? "contract-123"}
+        isOwnMessage={props.isOwnMessage}
+        isClient={props.isClient}
+        timestamp="2024-01-15T14:30:00Z"
+        gigName={props.gigName}
+      />
+    </MemoryRouter>,
+  );
+}
 
 describe("ContractCard", () => {
   beforeEach(() => {
@@ -28,28 +47,14 @@ describe("ContractCard", () => {
   });
 
   it("renders 'Contrato enviado' when talent sent it (isOwnMessage && !isClient)", () => {
-    render(
-      <ContractCard
-        contractId="contract-123"
-        isOwnMessage={true}
-        isClient={false}
-        timestamp="2024-01-15T14:30:00Z"
-      />,
-    );
+    renderCard({ isOwnMessage: true, isClient: false });
 
     expect(screen.getByText("Contrato enviado")).toBeInTheDocument();
     expect(screen.getByText("Contrato enviado")).toHaveClass("text-brand-red");
   });
 
   it("displays timestamp when talent sent contract", () => {
-    render(
-      <ContractCard
-        contractId="contract-123"
-        isOwnMessage={true}
-        isClient={false}
-        timestamp="2024-01-15T14:30:00Z"
-      />,
-    );
+    renderCard({ isOwnMessage: true, isClient: false });
 
     // Should show formatted timestamp
     const timestamps = screen.getAllByText(/\d{2}\/\d{2}\/\d{4}|Hace|Ahora/);
@@ -63,14 +68,7 @@ describe("ContractCard", () => {
       }),
     );
 
-    render(
-      <ContractCard
-        contractId="contract-123"
-        isOwnMessage={false}
-        isClient={true}
-        timestamp="2024-01-15T14:30:00Z"
-      />,
-    );
+    renderCard({ isOwnMessage: false, isClient: true });
 
     // Should show skeleton loaders
     const skeletons = screen.getAllByRole("generic").filter((el) =>
@@ -82,14 +80,11 @@ describe("ContractCard", () => {
   it("fetches and displays contract details for client", async () => {
     (api.api as any).mockResolvedValueOnce(mockContract);
 
-    render(
-      <ContractCard
-        contractId="contract-123"
-        isOwnMessage={false}
-        isClient={true}
-        timestamp="2024-01-15T14:30:00Z"
-      />,
-    );
+    renderCard({
+      isOwnMessage: false,
+      isClient: true,
+      gigName: "Reparación de aires y neveras",
+    });
 
     // Wait for contract to load
     await waitFor(() => {
@@ -97,7 +92,9 @@ describe("ContractCard", () => {
     });
 
     // Check contract details are displayed
-    expect(screen.getByText("Test Gig: Reparación de aires y neveras")).toBeInTheDocument();
+    expect(
+      screen.getByText("Reparación de aires y neveras"),
+    ).toBeInTheDocument();
     expect(screen.getByText("$18")).toBeInTheDocument();
     expect(screen.getByText("por hora")).toBeInTheDocument();
     expect(screen.getByText("Activo")).toBeInTheDocument();
@@ -106,14 +103,7 @@ describe("ContractCard", () => {
   it("shows error message when contract fetch fails", async () => {
     (api.api as any).mockRejectedValueOnce(new Error("API Error"));
 
-    render(
-      <ContractCard
-        contractId="contract-123"
-        isOwnMessage={false}
-        isClient={true}
-        timestamp="2024-01-15T14:30:00Z"
-      />,
-    );
+    renderCard({ isOwnMessage: false, isClient: true });
 
     // Wait for error message
     await waitFor(() => {
@@ -123,21 +113,14 @@ describe("ContractCard", () => {
     });
   });
 
-  it("calls api with correct endpoint", async () => {
+  it("calls api with the /v1 retrieve endpoint", async () => {
     (api.api as any).mockResolvedValueOnce(mockContract);
 
-    render(
-      <ContractCard
-        contractId="contract-123"
-        isOwnMessage={false}
-        isClient={true}
-        timestamp="2024-01-15T14:30:00Z"
-      />,
-    );
+    renderCard({ isOwnMessage: false, isClient: true });
 
     await waitFor(() => {
       expect(api.api).toHaveBeenCalledWith(
-        "/api/contracts/retrieve/contract-123/",
+        "/contracts/retrieve/contract-123",
       );
     });
   });
@@ -145,14 +128,7 @@ describe("ContractCard", () => {
   it("does not fetch contract when talent sent it", () => {
     (api.api as any).mockResolvedValueOnce(mockContract);
 
-    render(
-      <ContractCard
-        contractId="contract-123"
-        isOwnMessage={true}
-        isClient={false}
-        timestamp="2024-01-15T14:30:00Z"
-      />,
-    );
+    renderCard({ isOwnMessage: true, isClient: false });
 
     // Should NOT call api
     expect(api.api).not.toHaveBeenCalled();
@@ -161,65 +137,47 @@ describe("ContractCard", () => {
   it("displays 'Ver contrato' button", async () => {
     (api.api as any).mockResolvedValueOnce(mockContract);
 
-    render(
-      <ContractCard
-        contractId="contract-123"
-        isOwnMessage={false}
-        isClient={true}
-        timestamp="2024-01-15T14:30:00Z"
-      />,
-    );
+    renderCard({ isOwnMessage: false, isClient: true });
 
     await waitFor(() => {
       expect(screen.getByText("Ver contrato")).toBeInTheDocument();
     });
   });
 
-  it("displays correct status badge color for different statuses", async () => {
-    const statuses: Array<Contract["status"]> = [
-      "Activo",
-      "Confirmado",
-      "Propuesta",
+  it("displays correct status label for different statuses", async () => {
+    const cases: Array<[Contract["status"], string]> = [
+      ["Active", "Activo"],
+      ["Confirmed", "Confirmado"],
+      ["Proposal", "Propuesta"],
     ];
 
-    for (const status of statuses) {
+    for (const [status, label] of cases) {
       vi.clearAllMocks();
       const contract: Contract = { ...mockContract, status };
       (api.api as any).mockResolvedValue(Promise.resolve(contract));
 
-      const { unmount } = render(
-        <ContractCard
-          contractId={`contract-${status}`}
-          isOwnMessage={false}
-          isClient={true}
-          timestamp="2024-01-15T14:30:00Z"
-        />,
-      );
+      const { unmount } = renderCard({
+        isOwnMessage: false,
+        isClient: true,
+        contractId: `contract-${status}`,
+      });
 
       await waitFor(() => {
-        const badge = screen.getByText(status);
-        expect(badge).toBeInTheDocument();
+        expect(screen.getByText(label)).toBeInTheDocument();
       });
 
       unmount();
     }
   });
 
-  it("displays price_type correctly", async () => {
+  it("displays price type correctly for fixed prices", async () => {
     const contractWithFixedPrice: Contract = {
       ...mockContract,
-      price_type: "Fijo",
+      priceType: "Fixed",
     };
     (api.api as any).mockResolvedValue(Promise.resolve(contractWithFixedPrice));
 
-    render(
-      <ContractCard
-        contractId="contract-123"
-        isOwnMessage={false}
-        isClient={true}
-        timestamp="2024-01-15T14:30:00Z"
-      />,
-    );
+    renderCard({ isOwnMessage: false, isClient: true });
 
     await waitFor(() => {
       const priceTypeText = screen.getByText("por servicio");

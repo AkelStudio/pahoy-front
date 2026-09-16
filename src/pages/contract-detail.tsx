@@ -7,31 +7,38 @@ import { Badge } from "@/components/base/badges/badges";
 import { Button } from "@/components/base/buttons/button";
 import { useContractDetail } from "@/hooks/use-contract-detail";
 import { useCurrentUser } from "@/hooks/use-current-user";
-import { CONTRACT_TIMELINE_STEPS } from "@/types/legacy-chat";
+import type { ContractStatus } from "@/types/common";
 import { cx } from "@/utils/cx";
+import { CONTRACT_TIMELINE_STEPS, contractStatusLabel, priceTypeLabel } from "@/utils/enums";
+import { formatMoney } from "@/utils/money";
 
-const getStatusColor = (status: string) => {
+const getStatusColor = (status: ContractStatus | string) => {
     switch (status) {
-        case "Activo":
+        case "Active":
             return "brand";
-        case "Confirmado":
+        case "Confirmed":
             return "success";
-        case "Propuesta":
+        case "Proposal":
             return "warning";
-        case "Concluido":
+        case "Concluded":
             return "gray";
-        case "Disputa":
+        case "Dispute":
             return "error";
-        case "Cancelado":
+        case "Canceled":
             return "error";
         default:
             return "gray";
     }
 };
 
-const getCompletedStepIndex = (status: string): number => {
-    const statusOrder = ["Propuesta", "Activo", "Confirmado", "Concluido"];
-    return statusOrder.indexOf(status);
+const getCompletedStepIndex = (status: ContractStatus | string): number => {
+    const statusOrder: ContractStatus[] = [
+        "Proposal",
+        "Active",
+        "Confirmed",
+        "Concluded",
+    ];
+    return statusOrder.indexOf(status as ContractStatus);
 };
 
 const formatDate = (dateStr: string): string => {
@@ -79,9 +86,9 @@ export function ContractDetailPage() {
     }
 
     const completedIndex = getCompletedStepIndex(contract.status);
-    const isCancelledOrDisputed = contract.status === "Cancelado" || contract.status === "Disputa";
-    const isGigOwner = currentUser && gig ? (currentUser.id === gig.talent || currentUser.profileId === gig.talent) : false;
-    const showCancelButton = isGigOwner && (contract.status === "Activo" || contract.status === "Confirmado");
+    const isCancelledOrDisputed = contract.status === "Canceled" || contract.status === "Dispute";
+    const isGigOwner = currentUser && gig ? currentUser.profileId === gig.talentId : false;
+    const showCancelButton = isGigOwner && (contract.status === "Active" || contract.status === "Confirmed");
 
     return (
         <div className="flex min-h-dvh flex-col bg-white">
@@ -104,7 +111,7 @@ export function ContractDetailPage() {
                 {/* Status Badge */}
                 <div className="mt-4">
                     <Badge type="pill-color" size="sm" color={getStatusColor(contract.status)}>
-                        {contract.status}
+                        {contractStatusLabel(contract.status)}
                     </Badge>
                 </div>
 
@@ -112,10 +119,10 @@ export function ContractDetailPage() {
                 <div className="mt-4">
                     {contract.price !== null && (
                         <p className="text-display-xs font-bold text-primary">
-                            ${contract.price.toLocaleString("es-MX", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                            {formatMoney(contract.price)}
                         </p>
                     )}
-                    <p className="mt-0.5 text-sm text-tertiary">{contract.price_type}</p>
+                    <p className="mt-0.5 text-sm text-tertiary">{priceTypeLabel(contract.priceType)}</p>
                 </div>
 
                 {/* Timeline */}
@@ -125,7 +132,7 @@ export function ContractDetailPage() {
                         <div className="flex items-center gap-3">
                             <div className="flex size-3 items-center justify-center rounded-full border-2 border-error-500 bg-error-500" />
                             <span className="text-sm font-medium text-error-primary">
-                                {contract.status === "Cancelado" ? "Contrato cancelado" : "En disputa"}
+                                {contract.status === "Canceled" ? "Contrato cancelado" : "En disputa"}
                             </span>
                         </div>
                     ) : (
@@ -163,46 +170,37 @@ export function ContractDetailPage() {
                     <div className="flex flex-col gap-3">
                         {/* Talent */}
                         <div className="flex items-center gap-3">
-                            {gig?.talent_info.profile_picture ? (
+                            {gig?.talentInfo.profilePic ? (
                                 <img
-                                    src={gig.talent_info.profile_picture}
-                                    alt={contract.talent_username || "Talento"}
+                                    src={gig.talentInfo.profilePic}
+                                    alt={gig.talentInfo.firstName || "Talento"}
                                     className="size-10 rounded-full object-cover"
                                 />
                             ) : (
                                 <div className="flex size-10 items-center justify-center rounded-full bg-neutral-100 text-sm font-semibold text-tertiary">
-                                    {(contract.talent_username?.[0] || "T").toUpperCase()}
+                                    {(gig?.talentInfo.firstName?.[0] || "T").toUpperCase()}
                                 </div>
                             )}
                             <div className="flex flex-1 flex-col">
                                 <div className="flex items-center gap-1.5">
                                     <span className="text-sm font-medium text-primary">
-                                        {gig ? `${gig.talent_info.first_name} ${gig.talent_info.last_name}` : contract.talent_username || "Talento"}
+                                        {gig
+                                            ? `${gig.talentInfo.firstName ?? ""} ${gig.talentInfo.lastName ?? ""}`.trim() || "Talento"
+                                            : "Talento"}
                                     </span>
-                                    {gig?.talent_info.is_verified && (
-                                        <span className="flex size-5 items-center justify-center rounded-full bg-brand-600 text-[9px] font-bold text-white">
-                                            ✓
-                                        </span>
-                                    )}
                                 </div>
-                                <span className="text-xs text-tertiary">
-                                    Talento{contract.talent_username ? ` · @${contract.talent_username}` : ""}
-                                </span>
+                                <span className="text-xs text-tertiary">Talento</span>
                             </div>
                         </div>
 
                         {/* Client */}
                         <div className="flex items-center gap-3">
                             <div className="flex size-10 items-center justify-center rounded-full bg-neutral-100 text-sm font-semibold text-tertiary">
-                                {(contract.client_username?.[0] || "C").toUpperCase()}
+                                C
                             </div>
                             <div className="flex flex-1 flex-col">
-                                <span className="text-sm font-medium text-primary">
-                                    {contract.client_username || "Cliente"}
-                                </span>
-                                <span className="text-xs text-tertiary">
-                                    Cliente{contract.client_username ? ` · @${contract.client_username}` : ""}
-                                </span>
+                                <span className="text-sm font-medium text-primary">Cliente</span>
+                                <span className="text-xs text-tertiary">Cliente</span>
                             </div>
                         </div>
                     </div>
@@ -224,10 +222,10 @@ export function ContractDetailPage() {
                     <h3 className="mb-2 text-sm font-medium text-secondary">Fechas</h3>
                     <div className="flex flex-col gap-1">
                         <p className="text-sm text-tertiary">
-                            <span className="font-medium text-primary">Creado:</span> {formatDate(contract.created_at)}
+                            <span className="font-medium text-primary">Creado:</span> {formatDate(contract.createdAt)}
                         </p>
                         <p className="text-sm text-tertiary">
-                            <span className="font-medium text-primary">Actualizado:</span> {formatDate(contract.updated_at)}
+                            <span className="font-medium text-primary">Actualizado:</span> {formatDate(contract.updatedAt)}
                         </p>
                     </div>
                 </div>

@@ -3,33 +3,38 @@ import { useNavigate } from "react-router";
 import { FileCode01 } from "@untitledui/icons";
 import { Badge } from "@/components/base/badges/badges";
 import { Button } from "@/components/base/buttons/button";
+import type { ContractStatus } from "@/types/common";
+import type { Contract } from "@/types/contract";
 import { api } from "@/utils/api";
 import { formatMessageTimestamp } from "@/utils/chat";
-import type { Contract } from "@/types/legacy-chat";
+import { contractStatusLabel } from "@/utils/enums";
+import { formatMoney } from "@/utils/money";
 
 export interface ContractCardProps {
   contractId: string;
   isOwnMessage: boolean;
-  isClient: boolean; // current user is client_user of the room
+  isClient: boolean; // current user is clientId of the room
   timestamp: string;
+  /** Service name, resolved from the room's gig (not on the plain contract). */
+  gigName?: string;
 }
 
 // Map contract status to badge color
 const getStatusColor = (
-  status: Contract["status"],
+  status: ContractStatus,
 ): "brand" | "success" | "warning" | "error" | "gray" => {
   switch (status) {
-    case "Activo":
+    case "Active":
       return "brand";
-    case "Confirmado":
+    case "Confirmed":
       return "success";
-    case "Propuesta":
+    case "Proposal":
       return "warning";
-    case "Concluido":
+    case "Concluded":
       return "gray";
-    case "Disputa":
+    case "Dispute":
       return "error";
-    case "Cancelado":
+    case "Canceled":
       return "error";
     default:
       return "gray";
@@ -41,6 +46,7 @@ export function ContractCard({
   isOwnMessage,
   isClient,
   timestamp,
+  gigName,
 }: ContractCardProps) {
   const [contract, setContract] = useState<Contract | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -53,7 +59,7 @@ export function ContractCard({
       setIsLoading(true);
       setError(null);
       const data = await api<Contract>(
-        `/api/contracts/retrieve/${contractId}/`,
+        `/contracts/retrieve/${contractId}`,
       );
       setContract(data);
     } catch {
@@ -133,23 +139,23 @@ export function ContractCard({
         {/* Contract details */}
         {contract && !isLoading && !error && (
           <>
-            {/* Service description - title */}
-            <div>
-              <p className="text-sm font-semibold text-primary">
-                {contract.gig}
-              </p>
-            </div>
+            {/* Service name - title */}
+            {gigName && (
+              <div>
+                <p className="text-sm font-semibold text-primary">{gigName}</p>
+              </div>
+            )}
 
             {/* Price and type */}
             <div className="flex items-baseline gap-1">
               <span className="text-lg font-bold text-primary">
                 {contract.price !== null
-                  ? `$${contract.price.toLocaleString()}`
+                  ? formatMoney(contract.price)
                   : "Precio no definido"}
               </span>
               {contract.price !== null && (
                 <span className="text-xs text-tertiary">
-                  {contract.price_type === "Horas" ? "por hora" : "por servicio"}
+                  {contract.priceType === "Hourly" ? "por hora" : "por servicio"}
                 </span>
               )}
             </div>
@@ -161,7 +167,7 @@ export function ContractCard({
                 color={getStatusColor(contract.status)}
                 size="sm"
               >
-                {contract.status}
+                {contractStatusLabel(contract.status)}
               </Badge>
             </div>
 
@@ -172,7 +178,7 @@ export function ContractCard({
                 color="secondary"
                 size="md"
                 className="w-full text-sm"
-                isDisabled={contract.status !== "Propuesta"}
+                isDisabled={contract.status !== "Proposal"}
                 onClick={() =>
                   navigate(`/contracts/${contractId}/confirm`)
                 }

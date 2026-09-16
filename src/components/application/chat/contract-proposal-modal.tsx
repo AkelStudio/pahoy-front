@@ -2,8 +2,12 @@ import { useState } from "react";
 import { Dialog, Modal, ModalOverlay } from "@/components/application/modals/modal";
 import { Button } from "@/components/base/buttons/button";
 import { Input } from "@/components/base/input/input";
+import { useIdempotencyKey } from "@/hooks/use-idempotency-key";
+import type { PriceType } from "@/types/common";
+import type { Message } from "@/types/chat";
 import { api, ApiError } from "@/utils/api";
-import type { Contract, CreateContractPayload, Message } from "@/types/legacy-chat";
+import { createContract } from "@/utils/contract";
+import { newIdempotencyKey, newMessageId } from "@/utils/ids";
 
 export interface ContractProposalModalProps {
     isOpen: boolean;
@@ -13,27 +17,30 @@ export interface ContractProposalModalProps {
     gig: {
         id: string;
         name: string;
-        price: number | null;
-        price_type: string;
+        price: string | null;
+        priceType: PriceType;
     };
 }
 
 export function ContractProposalModal({ isOpen, onClose, onSuccess, roomId, gig }: ContractProposalModalProps) {
-    const [price, setPrice] = useState<string>(gig.price !== null ? String(gig.price) : "");
-    const [priceType, setPriceType] = useState<"Fijo" | "Horas">((gig.price_type === "Horas" ? "Horas" : "Fijo") as "Fijo" | "Horas");
+    const [price, setPrice] = useState<string>(gig.price ?? "");
+    const [priceType, setPriceType] = useState<PriceType>(gig.priceType);
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [errors, setErrors] = useState<Record<string, string>>({});
+
+    // One key per logical create action; reused on retry, reset after success.
+    const createKey = useIdempotencyKey();
 
     const validatePrice = (value: string): string | null => {
         if (!value || value.trim() === "") {
             return "El precio es requerido";
         }
 
-        const numValue = Number(value);
-        if (isNaN(numValue)) {
+        if (!/^\d+(\.\d+)?$/.test(value.trim())) {
             return "Ingresa un precio válido";
         }
 
+        const numValue = Number(value);
         if (numValue < 0.01) {
             return "El precio mínimo es $0.01";
         }
@@ -68,38 +75,38 @@ export function ContractProposalModal({ isOpen, onClose, onSuccess, roomId, gig 
         setErrors({});
 
         try {
-            // Step 1: Create contract
-            const payload: CreateContractPayload = {
-                gig: gig.id,
-                price: Number(price),
-                price_type: priceType,
-            };
+            // Step 1: Create contract (idempotent; price crosses the wire as a string)
+            const contract = await createContract(
+                {
+                    gig: gig.id,
+                    price: price.trim(),
+                    priceType,
+                },
+                createKey.key(),
+            );
+            createKey.reset();
 
-            const contract = await api<Contract>("/api/contracts/create/", {
-                method: "POST",
-                body: payload,
-            });
-
-            // Step 2: Send chat message with contract UUID
+            // Step 2: Send chat message with the contract id + a fresh message id
             try {
-                const message = await api<Message>(`/api/chat/rooms/${roomId}/messages/`, {
+                const message = await api<Message>(`/chat/rooms/${roomId}/messages`, {
                     method: "POST",
+                    idempotencyKey: newIdempotencyKey(),
                     body: {
-                        room: roomId,
-                        contract: contract.id,
                         content: "Propuesta de contrato enviada",
+                        contract: contract.id,
+                        messageId: newMessageId(),
                     },
                 });
 
                 onSuccess(message);
                 onClose();
             } catch {
-                // Contract was created but message failed — close anyway
-                // Message will appear on next sync cycle
+                // Contract was created but message failed — close anyway.
+                // Message will appear once realtime/refetch lands.
                 onClose();
             }
         } catch (err) {
-            if (err instanceof ApiError && err.status === 400) {
+            if (err instanceof ApiError && (err.status === 400 || err.status === 422)) {
                 // Map field errors from backend
                 const fieldErrors: Record<string, string> = {};
                 for (const [field, messages] of Object.entries(err.fieldErrors)) {
@@ -108,6 +115,11 @@ export function ContractProposalModal({ isOpen, onClose, onSuccess, roomId, gig 
                     }
                 }
                 setErrors(fieldErrors);
+            } else if (err instanceof ApiError && err.status === 409) {
+                setErrors({
+                    _general:
+                        "Esta propuesta ya fue procesada o entró en conflicto. Revisa la conversación.",
+                });
             } else {
                 setErrors({ _general: "Error al crear el contrato. Intenta de nuevo." });
             }
@@ -157,9 +169,9 @@ export function ContractProposalModal({ isOpen, onClose, onSuccess, roomId, gig 
                                     <button
                                         type="button"
                                         disabled={isSubmitting}
-                                        onClick={() => setPriceType("Fijo")}
+                                        onClick={() => setPriceType("Fixed")}
                                         className={`flex-1 rounded-lg px-4 py-2.5 text-sm font-semibold transition-colors ${
-                                            priceType === "Fijo"
+                                            priceType === "Fixed"
                                                 ? "bg-brand-solid text-white shadow-xs"
                                                 : "bg-primary text-secondary ring-1 ring-primary ring-inset hover:bg-primary_hover"
                                         } disabled:cursor-not-allowed disabled:opacity-50`}
@@ -169,9 +181,9 @@ export function ContractProposalModal({ isOpen, onClose, onSuccess, roomId, gig 
                                     <button
                                         type="button"
                                         disabled={isSubmitting}
-                                        onClick={() => setPriceType("Horas")}
+                                        onClick={() => setPriceType("Hourly")}
                                         className={`flex-1 rounded-lg px-4 py-2.5 text-sm font-semibold transition-colors ${
-                                            priceType === "Horas"
+                                            priceType === "Hourly"
                                                 ? "bg-brand-solid text-white shadow-xs"
                                                 : "bg-primary text-secondary ring-1 ring-primary ring-inset hover:bg-primary_hover"
                                         } disabled:cursor-not-allowed disabled:opacity-50`}
@@ -179,7 +191,7 @@ export function ContractProposalModal({ isOpen, onClose, onSuccess, roomId, gig 
                                         Horas
                                     </button>
                                 </div>
-                                {errors.price_type && <span className="text-sm text-error-primary">{errors.price_type}</span>}
+                                {errors.priceType && <span className="text-sm text-error-primary">{errors.priceType}</span>}
                             </div>
 
                             {/* General error */}

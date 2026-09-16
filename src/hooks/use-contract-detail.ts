@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
-import { Contract, GigDetail } from "@/types/legacy-chat";
+import type { Contract } from "@/types/contract";
+import type { GigRetrieve } from "@/types/gig";
 import { api, ApiError } from "@/utils/api";
 
 export interface UseContractDetailReturn {
   contract: Contract | null;
-  gig: GigDetail | null;
+  gig: GigRetrieve | null;
   isLoading: boolean;
   error: string | null;
   retry: () => void;
@@ -14,8 +15,8 @@ export interface UseContractDetailReturn {
 /**
  * Custom hook to fetch contract details and associated gig information.
  *
- * Fetches the contract from GET /api/contracts/retrieve/:id/ on mount.
- * On success, uses the contract's gig UUID to fetch GET /api/gigs/retrieve/:gig_id/.
+ * Fetches the contract from GET /v1/contracts/retrieve/:contractId on mount.
+ * On success, uses the contract's `gigId` to fetch GET /v1/gigs/retrieve/:gigId.
  * Returns both contract and gig with loading/error/retry states.
  *
  * Error handling:
@@ -25,7 +26,7 @@ export interface UseContractDetailReturn {
  */
 export function useContractDetail(contractId: string): UseContractDetailReturn {
   const [contract, setContract] = useState<Contract | null>(null);
-  const [gig, setGig] = useState<GigDetail | null>(null);
+  const [gig, setGig] = useState<GigRetrieve | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const abortControllerRef = useRef<AbortController | null>(null);
@@ -47,16 +48,18 @@ export function useContractDetail(contractId: string): UseContractDetailReturn {
     try {
       // Fetch contract
       const contractData = await api<Contract>(
-        `/api/contracts/retrieve/${contractId}/`,
+        `/contracts/retrieve/${contractId}`,
+        { signal: controller.signal },
       );
 
       if (controller.signal.aborted) return;
 
       setContract(contractData);
 
-      // Fetch gig using the contract's gig UUID
-      const gigData = await api<GigDetail>(
-        `/api/gigs/retrieve/${contractData.gig}/`,
+      // Fetch gig using the contract's gig id
+      const gigData = await api<GigRetrieve>(
+        `/gigs/retrieve/${contractData.gigId}`,
+        { signal: controller.signal },
       );
 
       if (controller.signal.aborted) return;

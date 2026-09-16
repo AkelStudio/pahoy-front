@@ -19,21 +19,12 @@ import { cx } from "@/utils/cx";
  * Displays the message thread for a specific chat room.
  */
 
-interface Gig {
-  id: string;
-  name: string;
-  talent: string;
-  price: number;
-  price_type: string;
-  description: string;
-}
-
 export function ChatConversation() {
   const { roomId } = useParams<{ roomId: string }>();
   const navigate = useNavigate();
 
   // State for gig details
-  const [gig, setGig] = useState<Gig | null>(null);
+  const [gig, setGig] = useState<GigRetrieve | null>(null);
   const [isLoadingGig, setIsLoadingGig] = useState(false);
 
   // State for contract proposal modal
@@ -79,16 +70,7 @@ export function ChatConversation() {
           `/gigs/retrieve/${currentRoom.gigId}`,
         );
         if (isMounted) {
-          // Bridge to the legacy Gig shape consumed by the (not-yet-migrated,
-          // T17) contract proposal modal.
-          setGig({
-            id: response.id,
-            name: response.name,
-            talent: response.talentId,
-            price: Number(response.price),
-            price_type: response.priceType === "Hourly" ? "Horas" : "Fijo",
-            description: response.description,
-          });
+          setGig(response);
         }
       } catch (err) {
         if (isMounted) {
@@ -287,6 +269,7 @@ export function ChatConversation() {
                       isOwnMessage={isOwnMessage}
                       isClient={isClient}
                       timestamp={message.timestamp}
+                      gigName={gig?.name}
                     />
                   ) : (
                     <MessageBubble
@@ -329,7 +312,7 @@ export function ChatConversation() {
             id: gig.id,
             name: gig.name,
             price: gig.price,
-            price_type: gig.price_type,
+            priceType: gig.priceType,
           }}
         />
       )}

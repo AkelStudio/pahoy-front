@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { CheckCircle, ChevronLeft, Star01 } from "@untitledui/icons";
+import { CheckCircle, ChevronLeft } from "@untitledui/icons";
 import { motion } from "motion/react";
 import { useNavigate, useParams } from "react-router";
 
@@ -7,36 +7,60 @@ import { LoadingIndicator } from "@/components/application/loading-indicator/loa
 import { Badge } from "@/components/base/badges/badges";
 import { Button } from "@/components/base/buttons/button";
 import { useContractDetail } from "@/hooks/use-contract-detail";
-import { api, ApiError } from "@/utils/api";
+import { useIdempotencyKey } from "@/hooks/use-idempotency-key";
+import type { ContractStatus } from "@/types/common";
+import { ApiError } from "@/utils/api";
+import { acceptContract } from "@/utils/contract";
+import { contractStatusLabel, priceTypeLabel } from "@/utils/enums";
+import { formatMoney } from "@/utils/money";
 
-const STATUS_COLOR_MAP: Record<string, "brand" | "success" | "warning" | "error" | "gray"> = {
-    Propuesta: "brand",
-    Activo: "success",
-    Confirmado: "blue" as "brand",
-    Concluido: "gray",
-    Cancelado: "error",
-    Disputa: "warning",
+const STATUS_COLOR_MAP: Record<
+    ContractStatus,
+    "brand" | "success" | "warning" | "error" | "gray"
+> = {
+    Proposal: "warning",
+    Active: "brand",
+    Confirmed: "success",
+    Concluded: "gray",
+    Canceled: "error",
+    Dispute: "error",
 };
 
 export function ContractConfirmationPage() {
     const { contractId } = useParams<{ contractId: string }>();
     const navigate = useNavigate();
-    const { contract, gig, isLoading, error } = useContractDetail(contractId!);
+    const { contract, gig, isLoading, error, retry } = useContractDetail(
+        contractId!,
+    );
 
+    const { key, reset } = useIdempotencyKey();
     const [isAccepting, setIsAccepting] = useState(false);
     const [acceptError, setAcceptError] = useState<string | null>(null);
 
     const handleAccept = async () => {
+        if (!contract) return;
         setIsAccepting(true);
         setAcceptError(null);
         try {
-            await api(`/api/contracts/accept/${contractId}/`, { method: "PATCH" });
+            await acceptContract(contract.id, contract.version, key());
+            reset();
             navigate(`/contracts/${contractId}`, { replace: true });
         } catch (err) {
             if (err instanceof ApiError) {
-                const detail =
-                    err.fieldErrors._general?.[0] || err.fieldErrors.detail?.[0] || "Error al aceptar el contrato";
-                setAcceptError(detail);
+                if (err.status === 409 || err.status === 412) {
+                    // Someone else claimed/changed the proposal: refetch and
+                    // let the user review the new state before retrying.
+                    setAcceptError(
+                        "El contrato cambió mientras confirmabas. Actualizamos los detalles.",
+                    );
+                    retry();
+                } else {
+                    const detail =
+                        err.fieldErrors._general?.[0] ||
+                        err.fieldErrors.detail?.[0] ||
+                        "Error al aceptar el contrato";
+                    setAcceptError(detail);
+                }
             } else {
                 setAcceptError("Error de conexión");
             }
@@ -81,8 +105,11 @@ export function ContractConfirmationPage() {
         );
     }
 
-    const talentFirstName = gig?.talent_info?.first_name || "este talento";
-    const statusColor = STATUS_COLOR_MAP[contract?.status || ""] || "gray";
+    const talentFirstName = gig?.talentInfo?.firstName || "este talento";
+    const statusColor = contract
+        ? STATUS_COLOR_MAP[contract.status] ?? "gray"
+        : "gray";
+    const isProposal = contract?.status === "Proposal";
 
     return (
         <div className="flex min-h-dvh flex-col bg-white">
@@ -106,9 +133,9 @@ export function ContractConfirmationPage() {
                 transition={{ duration: 0.35, ease: "easeOut" }}
             >
                 {/* Gig image */}
-                {gig?.front_image && (
+                {gig?.gigFrontImg && (
                     <img
-                        src={gig.front_image}
+                        src={gig.gigFrontImg}
                         alt={gig.name}
                         className="aspect-video w-full rounded-xl object-cover"
                     />
@@ -117,40 +144,27 @@ export function ContractConfirmationPage() {
                 {/* Gig name */}
                 <h2 className="mt-4 text-lg font-semibold text-primary">{gig?.name}</h2>
 
-                {/* Talent name + verified badge */}
+                {/* Talent name */}
                 <div className="mt-2 flex items-center gap-1.5">
                     <span className="text-sm text-tertiary">
-                        {gig?.talent_info?.first_name} {gig?.talent_info?.last_name}
+                        {gig?.talentInfo?.firstName} {gig?.talentInfo?.lastName}
                     </span>
-                    {gig?.talent_info?.is_verified && (
-                        <span className="flex size-4 items-center justify-center rounded-full bg-brand-600 text-[8px] font-bold text-white">
-                            ✓
-                        </span>
-                    )}
                 </div>
-
-                {/* Rating */}
-                {gig?.talent_info?.rating != null && (
-                    <div className="mt-1.5 flex items-center gap-1">
-                        <Star01 className="size-4 fill-amber-400 text-amber-400" />
-                        <span className="text-sm font-medium text-primary">
-                            {gig.talent_info.rating.toFixed(1)}
-                        </span>
-                    </div>
-                )}
 
                 {/* Price + price type */}
                 <div className="mt-4 flex items-center gap-2">
                     <span className="text-lg font-bold text-primary">
-                        ${contract?.price?.toLocaleString("es-MX", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                        {formatMoney(contract?.price)}
                     </span>
-                    <span className="text-sm text-tertiary">{contract?.price_type}</span>
+                    <span className="text-sm text-tertiary">
+                        {priceTypeLabel(contract?.priceType)}
+                    </span>
                 </div>
 
                 {/* Status badge */}
                 <div className="mt-3">
                     <Badge size="sm" color={statusColor}>
-                        {contract?.status}
+                        {contractStatusLabel(contract?.status)}
                     </Badge>
                 </div>
             </motion.div>
@@ -167,7 +181,7 @@ export function ContractConfirmationPage() {
                     className="w-full"
                     isLoading={isAccepting}
                     showTextWhileLoading
-                    isDisabled={isAccepting}
+                    isDisabled={isAccepting || !isProposal}
                     iconLeading={CheckCircle}
                     onClick={handleAccept}
                 >
