@@ -7,7 +7,9 @@ import { Button } from "@/components/base/buttons/button";
 import { Input } from "@/components/base/input/input";
 import { TextArea } from "@/components/base/textarea/textarea";
 import { ImageCropper } from "@/components/application/image-cropper/image-cropper";
-import { api, ApiError } from "@/utils/api";
+import { ApiError } from "@/utils/api";
+import { toApiPriceType } from "@/utils/enums";
+import { createGig } from "@/utils/gig";
 import { uploadFile } from "@/utils/media";
 
 interface ImageUploadSlotProps {
@@ -245,27 +247,30 @@ export function NuevaChambaScreen() {
         return Object.keys(newErrors).length === 0;
     };
 
-    const buildPayload = async (): Promise<Record<string, unknown>> => {
-        const payload: Record<string, unknown> = {
+    const buildPayload = async (): Promise<Parameters<typeof createGig>[0]> => {
+        const payload: Parameters<typeof createGig>[0] = {
             name: name.trim(),
             description: description.trim(),
             price: price.trim(),
-            price_type: priceType,
-            is_active: isActive,
+            priceType: toApiPriceType(priceType),
+            isActive,
         };
-        if (tags.trim()) {
-            payload.tags = tags.trim();
+        const parsedTags = tags
+            .split(",")
+            .map((tag) => tag.trim())
+            .filter(Boolean);
+        if (parsedTags.length > 0) {
+            payload.tags = parsedTags;
         }
         // Presign -> PUT each image -> send storage keys.
-        // (The /v1 JSON body/OCC migration is T15.)
         if (frontImage.blob) {
-            payload.gig_front_img = await uploadFile(frontImage.blob, "gig");
+            payload.gigFrontImg = await uploadFile(frontImage.blob, "gig");
         }
         if (secondImage.blob) {
-            payload.gig_secong_img = await uploadFile(secondImage.blob, "gig");
+            payload.gigSecondImg = await uploadFile(secondImage.blob, "gig");
         }
         if (thirdImage.blob) {
-            payload.gig_third_img = await uploadFile(thirdImage.blob, "gig");
+            payload.gigThirdImg = await uploadFile(thirdImage.blob, "gig");
         }
         return payload;
     };
@@ -277,7 +282,7 @@ export function NuevaChambaScreen() {
         setIsSubmitting(true);
         try {
             const payload = await buildPayload();
-            await api("/api/gigs/create/", { method: "POST", body: payload });
+            await createGig(payload);
             navigate("/gigs");
         } catch (err) {
             if (err instanceof ApiError) {
@@ -293,17 +298,14 @@ export function NuevaChambaScreen() {
                 if (fe.price) {
                     newErrors.price = fe.price[0];
                 }
-                if (fe.price_type) {
-                    newErrors.priceType = fe.price_type[0];
+                if (fe.priceType) {
+                    newErrors.priceType = fe.priceType[0];
                 }
-                if (fe.is_active) {
-                    newErrors.isActive = fe.is_active[0];
+                if (fe.isActive) {
+                    newErrors.isActive = fe.isActive[0];
                 }
                 if (fe.tags) {
                     newErrors.tags = fe.tags[0];
-                }
-                if (fe.non_field_errors) {
-                    newErrors._general = fe.non_field_errors[0];
                 }
                 if (fe._general) {
                     newErrors._general = fe._general[0];

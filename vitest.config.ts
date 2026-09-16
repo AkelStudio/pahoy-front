@@ -8,6 +8,9 @@ export default defineConfig({
         environment: "jsdom",
         globals: true,
         setupFiles: ["./src/test-setup.ts"],
+        // Never discover tests inside Agent Manager worktrees (each is a full
+        // repo copy with its own suite/config).
+        exclude: ["**/node_modules/**", "**/dist/**", ".kilo/**"],
     },
     resolve: {
         alias: {

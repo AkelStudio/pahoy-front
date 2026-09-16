@@ -7,26 +7,13 @@ import { Button } from "@/components/base/buttons/button";
 import { Input } from "@/components/base/input/input";
 import { TextArea } from "@/components/base/textarea/textarea";
 import { ImageCropper } from "@/components/application/image-cropper/image-cropper";
+import type { GigRetrieve } from "@/types/gig";
 import { api, ApiError } from "@/utils/api";
+import { toApiPriceType } from "@/utils/enums";
+import { setGigVersion, updateGig } from "@/utils/gig";
 import { uploadFile } from "@/utils/media";
 
 // --- Types ---
-
-interface Gig {
-    id: string;
-    talent: string;
-    name: string;
-    description: string;
-    gig_front_img: string | null;
-    gig_secong_img: string | null;
-    gig_third_img: string | null;
-    price: number;
-    price_type: "Fijo" | "Horas";
-    is_active: boolean;
-    tags: unknown;
-    created_at: string;
-    updated_at: string;
-}
 
 // --- Image Upload Slot ---
 
@@ -118,7 +105,7 @@ export function EditChambaScreen() {
     const [thirdImage, setThirdImage] = useState<{ blob: Blob | null; previewUrl: string | null; existingUrl: string | null; error?: string }>({ blob: null, previewUrl: null, existingUrl: null });
 
     // Track which existing images were removed (to send empty string in PATCH)
-    const [removedImages, setRemovedImages] = useState<Set<"gig_front_img" | "gig_secong_img" | "gig_third_img">>(new Set());
+    const [removedImages, setRemovedImages] = useState<Set<"gigFrontImg" | "gigSecondImg" | "gigThirdImg">>(new Set());
 
     const [cropperImageSrc, setCropperImageSrc] = useState<string | null>(null);
     const [showCropper, setShowCropper] = useState(false);
@@ -132,16 +119,17 @@ export function EditChambaScreen() {
         setIsLoadingGig(true);
         setLoadError(null);
         try {
-            const gig = await api<Gig>(`/api/gigs/retrieve/${id}/`);
+            const gig = await api<GigRetrieve>(`/gigs/retrieve/${id}`);
             setName(gig.name);
             setDescription(gig.description);
-            setPrice(String(gig.price));
-            setIsActive(gig.is_active);
+            setPrice(gig.price);
+            setIsActive(gig.isActive);
+            setGigVersion(gig.id, gig.version);
 
-            // Set existing image URLs as previews
-            setFrontImage({ blob: null, previewUrl: gig.gig_front_img, existingUrl: gig.gig_front_img, error: undefined });
-            setSecondImage({ blob: null, previewUrl: gig.gig_secong_img, existingUrl: gig.gig_secong_img, error: undefined });
-            setThirdImage({ blob: null, previewUrl: gig.gig_third_img, existingUrl: gig.gig_third_img, error: undefined });
+            // Set existing image keys as previews
+            setFrontImage({ blob: null, previewUrl: gig.gigFrontImg, existingUrl: gig.gigFrontImg, error: undefined });
+            setSecondImage({ blob: null, previewUrl: gig.gigSecondImg, existingUrl: gig.gigSecondImg, error: undefined });
+            setThirdImage({ blob: null, previewUrl: gig.gigThirdImg, existingUrl: gig.gigThirdImg, error: undefined });
         } catch (err) {
             if (err instanceof ApiError) {
                 setLoadError(err.status === 404 ? "Chamba no encontrada" : "No pudimos cargar la chamba");
@@ -236,17 +224,17 @@ export function EditChambaScreen() {
             case "front":
                 if (frontImage.blob && frontImage.previewUrl) URL.revokeObjectURL(frontImage.previewUrl);
                 setFrontImage({ blob, previewUrl, existingUrl: null, error: undefined });
-                setRemovedImages((prev) => { const s = new Set(prev); s.delete("gig_front_img"); return s; });
+                setRemovedImages((prev) => { const s = new Set(prev); s.delete("gigFrontImg"); return s; });
                 break;
             case "second":
                 if (secondImage.blob && secondImage.previewUrl) URL.revokeObjectURL(secondImage.previewUrl);
                 setSecondImage({ blob, previewUrl, existingUrl: null, error: undefined });
-                setRemovedImages((prev) => { const s = new Set(prev); s.delete("gig_secong_img"); return s; });
+                setRemovedImages((prev) => { const s = new Set(prev); s.delete("gigSecondImg"); return s; });
                 break;
             case "third":
                 if (thirdImage.blob && thirdImage.previewUrl) URL.revokeObjectURL(thirdImage.previewUrl);
                 setThirdImage({ blob, previewUrl, existingUrl: null, error: undefined });
-                setRemovedImages((prev) => { const s = new Set(prev); s.delete("gig_third_img"); return s; });
+                setRemovedImages((prev) => { const s = new Set(prev); s.delete("gigThirdImg"); return s; });
                 break;
         }
 
@@ -265,17 +253,17 @@ export function EditChambaScreen() {
         switch (target) {
             case "front":
                 if (frontImage.blob && frontImage.previewUrl) URL.revokeObjectURL(frontImage.previewUrl);
-                if (frontImage.existingUrl) setRemovedImages((prev) => new Set(prev).add("gig_front_img"));
+                if (frontImage.existingUrl) setRemovedImages((prev) => new Set(prev).add("gigFrontImg"));
                 setFrontImage({ blob: null, previewUrl: null, existingUrl: null, error: undefined });
                 break;
             case "second":
                 if (secondImage.blob && secondImage.previewUrl) URL.revokeObjectURL(secondImage.previewUrl);
-                if (secondImage.existingUrl) setRemovedImages((prev) => new Set(prev).add("gig_secong_img"));
+                if (secondImage.existingUrl) setRemovedImages((prev) => new Set(prev).add("gigSecondImg"));
                 setSecondImage({ blob: null, previewUrl: null, existingUrl: null, error: undefined });
                 break;
             case "third":
                 if (thirdImage.blob && thirdImage.previewUrl) URL.revokeObjectURL(thirdImage.previewUrl);
-                if (thirdImage.existingUrl) setRemovedImages((prev) => new Set(prev).add("gig_third_img"));
+                if (thirdImage.existingUrl) setRemovedImages((prev) => new Set(prev).add("gigThirdImg"));
                 setThirdImage({ blob: null, previewUrl: null, existingUrl: null, error: undefined });
                 break;
         }
@@ -301,31 +289,35 @@ export function EditChambaScreen() {
         return Object.keys(newErrors).length === 0;
     };
 
-    const buildPayload = async (): Promise<Record<string, unknown>> => {
-        const payload: Record<string, unknown> = {
+    const buildPayload = async (): Promise<Parameters<typeof updateGig>[1]> => {
+        const payload: Parameters<typeof updateGig>[1] = {
             name: name.trim(),
             description: description.trim(),
             price: price.trim(),
-            price_type: priceType,
-            is_active: isActive,
+            priceType: toApiPriceType(priceType),
+            isActive,
         };
-        if (tags.trim()) {
-            payload.tags = tags.trim();
+        const parsedTags = tags
+            .split(",")
+            .map((tag) => tag.trim())
+            .filter(Boolean);
+        if (parsedTags.length > 0) {
+            payload.tags = parsedTags;
         }
 
         // Presign -> PUT each new image -> send storage keys.
-        // (The /v1 JSON body/OCC migration is T15.)
         if (frontImage.blob) {
-            payload.gig_front_img = await uploadFile(frontImage.blob, "gig");
+            payload.gigFrontImg = await uploadFile(frontImage.blob, "gig");
         }
         if (secondImage.blob) {
-            payload.gig_secong_img = await uploadFile(secondImage.blob, "gig");
+            payload.gigSecondImg = await uploadFile(secondImage.blob, "gig");
         }
         if (thirdImage.blob) {
-            payload.gig_third_img = await uploadFile(thirdImage.blob, "gig");
+            payload.gigThirdImg = await uploadFile(thirdImage.blob, "gig");
         }
 
-        // Removed images — empty string clears them on the backend.
+        // Removed images: the update schema only accepts strings, so an empty
+        // string is the clearing signal.
         for (const key of removedImages) {
             if (!(key in payload)) {
                 payload[key] = "";
@@ -338,11 +330,12 @@ export function EditChambaScreen() {
     const handleSubmit = async (e: FormEvent) => {
         e.preventDefault();
         if (!validateForm()) return;
+        if (!id) return;
 
         setIsSubmitting(true);
         try {
             const payload = await buildPayload();
-            await api(`/api/gigs/update/${id}/`, { method: "PATCH", body: payload });
+            await updateGig(id, payload);
             navigate(`/gig/${id}`);
         } catch (err) {
             if (err instanceof ApiError) {
@@ -352,10 +345,9 @@ export function EditChambaScreen() {
                 if (fe.name) newErrors.name = fe.name[0];
                 if (fe.description) newErrors.description = fe.description[0];
                 if (fe.price) newErrors.price = fe.price[0];
-                if (fe.price_type) newErrors.priceType = fe.price_type[0];
-                if (fe.is_active) newErrors.isActive = fe.is_active[0];
+                if (fe.priceType) newErrors.priceType = fe.priceType[0];
+                if (fe.isActive) newErrors.isActive = fe.isActive[0];
                 if (fe.tags) newErrors.tags = fe.tags[0];
-                if (fe.non_field_errors) newErrors._general = fe.non_field_errors[0];
                 if (fe._general) newErrors._general = fe._general[0];
 
                 setErrors(newErrors);

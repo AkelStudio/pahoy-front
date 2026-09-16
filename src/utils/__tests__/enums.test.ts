@@ -5,6 +5,7 @@ import {
     PRICE_TYPE_LABELS,
     contractStatusLabel,
     priceTypeLabel,
+    toApiPriceType,
 } from "@/utils/enums";
 
 describe("enum labels", () => {
@@ -38,5 +39,12 @@ describe("enum labels", () => {
             "Concluded",
         ]);
         expect(CONTRACT_TIMELINE_STEPS[0].label).toBe("Propuesta enviada");
+    });
+
+    it("maps legacy/Spanish price types to the API enum", () => {
+        expect(toApiPriceType("Horas")).toBe("Hourly");
+        expect(toApiPriceType("Fijo")).toBe("Fixed");
+        expect(toApiPriceType("Hourly")).toBe("Hourly");
+        expect(toApiPriceType(undefined)).toBe("Fixed");
     });
 });
