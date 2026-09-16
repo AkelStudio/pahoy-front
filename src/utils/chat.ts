@@ -1,7 +1,7 @@
-import type { Message } from "@/types/legacy-chat";
+import type { Message } from "@/types/chat";
 
 /**
- * Sorts messages by timestamp in ascending order (oldest first).
+ * Sorts messages by `createdAt` in ascending order (oldest first).
  * When timestamps are equal, uses UUID string comparison as tie-breaker.
  *
  * @param messages - Array of messages to sort
@@ -9,7 +9,7 @@ import type { Message } from "@/types/legacy-chat";
  */
 export function sortMessages(messages: Message[]): Message[] {
   return [...messages].sort((a, b) => {
-    const timeCompare = new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime();
+    const timeCompare = new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime();
     if (timeCompare !== 0) return timeCompare;
     // Tie-breaker: UUID string comparison
     return a.id.localeCompare(b.id);

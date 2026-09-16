@@ -30,7 +30,10 @@ export function ChatConversation() {
   // State for contract proposal modal
   const [isContractModalOpen, setIsContractModalOpen] = useState(false);
 
-  // Fetch messages and handle polling
+  // Get current user for message alignment
+  const { user: currentUser, isLoading: isLoadingUser } = useCurrentUser();
+
+  // Fetch messages, stream realtime updates, and send
   const {
     messages,
     isLoading,
@@ -41,10 +44,7 @@ export function ChatConversation() {
     sendMessage,
     isSending,
     sendError,
-  } = useChatMessages(roomId!);
-
-  // Get current user for message alignment
-  const { user: currentUser, isLoading: isLoadingUser } = useCurrentUser();
+  } = useChatMessages(roomId!, { senderId: currentUser?.id });
 
   // Fetch room data to determine isGigOwner and isClient
   const { rooms } = useChatRooms();
@@ -253,7 +253,7 @@ export function ChatConversation() {
         {!isLoading && messages.length > 0 && (
           <div className="flex flex-col gap-4">
             {messages.map((message) => {
-              const isOwnMessage = checkIsOwnMessage(message.sender);
+              const isOwnMessage = checkIsOwnMessage(message.senderId);
 
               return (
                 <div
@@ -263,19 +263,19 @@ export function ChatConversation() {
                     isOwnMessage ? "justify-end" : "justify-start",
                   )}
                 >
-                  {message.contract ? (
+                  {message.contractId ? (
                     <ContractCard
-                      contractId={message.contract}
+                      contractId={message.contractId}
                       isOwnMessage={isOwnMessage}
                       isClient={isClient}
-                      timestamp={message.timestamp}
+                      timestamp={message.createdAt}
                       gigName={gig?.name}
                     />
                   ) : (
                     <MessageBubble
                       content={message.content}
-                      senderUsername={message.sender_username}
-                      timestamp={message.timestamp}
+                      senderUsername={message.senderUsername}
+                      timestamp={message.createdAt}
                       isOwnMessage={isOwnMessage}
                       attachment={message.attachment}
                     />

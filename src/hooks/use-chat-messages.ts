@@ -1,371 +1,268 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { api, apiMultipart, ApiError } from "@/utils/api";
-import { Message, PaginatedResponse } from "@/types/legacy-chat";
+
+import type { Message } from "@/types/chat";
+import type { CursorPage } from "@/types/common";
+import { api, ApiError } from "@/utils/api";
 import { isValidMessageContent, sortMessages } from "@/utils/chat";
+import { newIdempotencyKey, newMessageId } from "@/utils/ids";
+import { uploadFile } from "@/utils/media";
+import {
+    getSocket,
+    joinRoom,
+    leaveRoom,
+    onMessageNew,
+    sendSocketMessage,
+} from "@/utils/realtime";
+
+const PAGE_SIZE = 20;
+
+export interface UseChatMessagesOptions {
+    /** Current user's id, used to align the optimistic message. */
+    senderId?: string | null;
+    /** Current user's display name for the optimistic message. */
+    senderUsername?: string | null;
+}
 
 export interface UseChatMessagesReturn {
-  messages: Message[];
-  isLoading: boolean;
-  isLoadingOlder: boolean;
-  error: string | null;
-  hasOlderMessages: boolean;
-  loadOlderMessages: () => void;
-  sendMessage: (content: string, attachment?: File) => Promise<boolean>;
-  isSending: boolean;
-  sendError: string | null;
+    messages: Message[];
+    isLoading: boolean;
+    isLoadingOlder: boolean;
+    error: string | null;
+    hasOlderMessages: boolean;
+    loadOlderMessages: () => void;
+    sendMessage: (content: string, attachment?: File) => Promise<boolean>;
+    isSending: boolean;
+    sendError: string | null;
 }
 
 /**
- * Custom hook to fetch, manage, and sync chat messages for a specific room.
+ * Fetches, dedupes, and streams messages for one chat room.
  *
- * Fetches initial messages from GET /api/chat/rooms/{roomId}/messages/ on mount.
- * Maintains internal Map<string, Message> for O(1) deduplication.
- * Exposes sorted message array (timestamp ascending, UUID tie-breaker).
- *
- * Implements 5-second polling with after_id parameter:
- * - Pauses polling when tab is hidden (document.hidden)
- * - Resumes with immediate poll on visibility change
- *
- * Cancels in-flight requests on unmount via AbortController.
- *
- * loadOlderMessages() fetches next page and prepends.
- * sendMessage(content, attachment?) uses apiMultipart when attachment present, api otherwise.
- *
- * Returns:
- * - messages: sorted array of messages
- * - isLoading: true while initial load is in progress
- * - isLoadingOlder: true while fetching older messages
- * - error: null or error message for initial/poll failures
- * - hasOlderMessages: true if more pages available
- * - loadOlderMessages: function to fetch older messages
- * - sendMessage: async function to send a message, returns true on success
- * - isSending: true while send request is in progress
- * - sendError: null or error message for send failures
+ * - Initial page: `GET /v1/chat/rooms/:roomId/messages?pageSize=20` (newest-first);
+ *   stored/rendered oldest-first.
+ * - Older history: `?afterId=<meta.nextCursor>`; `nextCursor:null` = exhausted.
+ * - Realtime: joins the room and appends `message:new` (dedupe by message id).
+ * - Sending: optimistic insert, then `message:send` over the socket with a
+ *   `messageId`; falls back to the REST endpoint (+`Idempotency-Key`). Attachments
+ *   are uploaded first and sent as a storage `key`. No polling.
  */
-export function useChatMessages(roomId: string): UseChatMessagesReturn {
-  // Internal state: Map for O(1) deduplication
-  const messagesById = useRef<Map<string, Message>>(new Map());
-  const sortedIds = useRef<string[]>([]);
-  const nextPageUrl = useRef<string | null>(null);
+export function useChatMessages(
+    roomId: string,
+    options: UseChatMessagesOptions = {},
+): UseChatMessagesReturn {
+    const messagesById = useRef<Map<string, Message>>(new Map());
+    const nextCursorRef = useRef<string | null>(null);
+    const isLoadingOlderRef = useRef(false);
+    const loadOlderAbortRef = useRef<AbortController | null>(null);
 
-  // UI state
-  const [messages, setMessages] = useState<Message[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
-  const [isLoadingOlder, setIsLoadingOlder] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [isSending, setIsSending] = useState(false);
-  const [sendError, setSendError] = useState<string | null>(null);
+    const senderRef = useRef({
+        id: options.senderId ?? "",
+        username: options.senderUsername || "Tú",
+    });
+    senderRef.current = {
+        id: options.senderId ?? "",
+        username: options.senderUsername || "Tú",
+    };
 
-  // Polling and lifecycle management
-  const pollIntervalRef = useRef<NodeJS.Timeout | null>(null);
-  const pollAbortControllerRef = useRef<AbortController | null>(null);
-  const loadOlderAbortControllerRef = useRef<AbortController | null>(null);
-  const sendAbortControllerRef = useRef<AbortController | null>(null);
+    const [messages, setMessages] = useState<Message[]>([]);
+    const [isLoading, setIsLoading] = useState(true);
+    const [isLoadingOlder, setIsLoadingOlder] = useState(false);
+    const [hasOlderMessages, setHasOlderMessages] = useState(false);
+    const [error, setError] = useState<string | null>(null);
+    const [isSending, setIsSending] = useState(false);
+    const [sendError, setSendError] = useState<string | null>(null);
 
-  // Expose sorted messages
-  const getSortedMessages = useCallback(() => {
-    const messageArray = Array.from(messagesById.current.values());
-    return sortMessages(messageArray);
-  }, []);
+    const updateUI = useCallback(() => {
+        setMessages(sortMessages(Array.from(messagesById.current.values())));
+    }, []);
 
-  // Helper to update UI state from internal map
-  const updateMessagesUI = useCallback(() => {
-    setMessages(getSortedMessages());
-  }, [getSortedMessages]);
+    const upsert = useCallback((message: Message) => {
+        messagesById.current.set(message.id, message);
+    }, []);
 
-  // Fetch initial messages
-  useEffect(() => {
-    let isMounted = true;
-    const controller = new AbortController();
+    const removeById = useCallback((id: string) => {
+        messagesById.current.delete(id);
+    }, []);
 
-    const fetchInitial = async () => {
-      try {
-        setError(null);
-        setIsLoading(true);
+    // Initial load + realtime subscription.
+    useEffect(() => {
+        let isMounted = true;
+        const controller = new AbortController();
+        messagesById.current = new Map();
+        nextCursorRef.current = null;
 
-        const response = await api<PaginatedResponse<Message>>(
-          `/api/chat/rooms/${roomId}/messages/`,
-        );
+        const fetchInitial = async () => {
+            try {
+                setIsLoading(true);
+                setError(null);
 
-        if (isMounted && !controller.signal.aborted) {
-          // Reverse API response (newest-first) to chronological order (oldest-first)
-          const reversed = response.results.reverse();
+                const response = await api<CursorPage<Message>>(
+                    `/chat/rooms/${roomId}/messages?pageSize=${PAGE_SIZE}`,
+                    { signal: controller.signal },
+                );
 
-          // Store in deduplication map
-          reversed.forEach((msg) => {
-            messagesById.current.set(msg.id, msg);
-          });
+                if (!isMounted || controller.signal.aborted) return;
 
-          sortedIds.current = Array.from(messagesById.current.keys());
-          nextPageUrl.current = response.next;
-
-          updateMessagesUI();
-          setIsLoading(false);
-        }
-      } catch (err) {
-        if (isMounted && !controller.signal.aborted) {
-          if (err instanceof ApiError) {
-            if (err.status === 401) {
-              // 401 is handled by api() utility and redirects automatically
-              return;
+                // API returns newest-first; store and render oldest-first.
+                [...response.data].reverse().forEach(upsert);
+                nextCursorRef.current = response.meta.nextCursor;
+                setHasOlderMessages(response.meta.nextCursor !== null);
+                updateUI();
+                setIsLoading(false);
+            } catch (err) {
+                if (!isMounted || controller.signal.aborted) return;
+                if (err instanceof ApiError && err.status === 401) return;
+                if (err instanceof ApiError && err.status === 404) {
+                    setError("La conversación no está disponible");
+                } else {
+                    setError(
+                        err instanceof ApiError
+                            ? "Error al cargar los mensajes"
+                            : "Error de conexión",
+                    );
+                }
+                setIsLoading(false);
             }
-            if (err.status === 404) {
-              setError("La conversación no está disponible");
-              setIsLoading(false);
-              return;
-            }
-            setError("Error al cargar los mensajes");
-          } else {
-            setError("Error de conexión");
-          }
-          setIsLoading(false);
-        }
-      }
-    };
+        };
 
-    fetchInitial();
+        fetchInitial();
 
-    return () => {
-      isMounted = false;
-      controller.abort();
-    };
-  }, [roomId, updateMessagesUI]);
+        void joinRoom(roomId).catch(() => {});
+        const unsubscribe = onMessageNew((message) => {
+            if (message.roomId !== roomId) return;
+            upsert(message);
+            updateUI();
+        });
 
-  // Polling mechanism
-  useEffect(() => {
-    let isMounted = true;
-    let isPollInProgress = false;
+        return () => {
+            isMounted = false;
+            controller.abort();
+            unsubscribe();
+            void leaveRoom(roomId).catch(() => {});
+        };
+    }, [roomId, upsert, updateUI]);
 
-    const poll = async () => {
-      // Skip if already polling or if tab is hidden
-      if (isPollInProgress || document.hidden) {
-        return;
-      }
+    // Older history via the `afterId` cursor.
+    const loadOlderMessages = useCallback(() => {
+        const cursor = nextCursorRef.current;
+        if (!cursor || isLoadingOlderRef.current) return;
 
-      isPollInProgress = true;
-
-      try {
-        // Build poll URL with after_id if we have messages
-        let pollUrl = `/api/chat/rooms/${roomId}/messages/`;
-        if (sortedIds.current.length > 0) {
-          // Get the last message UUID
-          const lastId = sortedIds.current[sortedIds.current.length - 1];
-          pollUrl += `?after_id=${lastId}`;
-        }
-
-        const response = await api<PaginatedResponse<Message>>(pollUrl);
-
-        if (isMounted) {
-          // Reverse API response for chronological order
-          const reversed = response.results.reverse();
-
-          // Add new messages to map (deduplicate by UUID)
-          reversed.forEach((msg) => {
-            messagesById.current.set(msg.id, msg);
-          });
-
-          sortedIds.current = Array.from(messagesById.current.keys());
-          updateMessagesUI();
-        }
-      } catch (err) {
-        // Silent failure for polls (non-401 errors)
-        if (err instanceof ApiError && err.status === 401) {
-          // 401 is handled by api() utility and redirects automatically
-          if (isMounted && pollIntervalRef.current) {
-            clearInterval(pollIntervalRef.current);
-            pollIntervalRef.current = null;
-          }
-        }
-        // Other errors: silently skip this cycle, retry next interval
-      } finally {
-        isPollInProgress = false;
-      }
-    };
-
-    // Start polling interval
-    const startPolling = () => {
-      if (pollIntervalRef.current) clearInterval(pollIntervalRef.current);
-
-      // First poll immediately (but only if we're not in initial load)
-      if (!isLoading) {
-        poll();
-      }
-
-      // Then set up 5-second interval
-      pollIntervalRef.current = setInterval(() => {
-        poll();
-      }, 5000);
-    };
-
-    // Handle visibility change
-    const handleVisibilityChange = () => {
-      if (!document.hidden) {
-        // Tab became visible: immediate poll
-        poll();
-      }
-    };
-
-    // Start polling once initial load completes
-    if (!isLoading) {
-      startPolling();
-    }
-
-    document.addEventListener("visibilitychange", handleVisibilityChange);
-
-    return () => {
-      document.removeEventListener("visibilitychange", handleVisibilityChange);
-      if (pollIntervalRef.current) {
-        clearInterval(pollIntervalRef.current);
-        pollIntervalRef.current = null;
-      }
-      isMounted = false;
-    };
-  }, [roomId, isLoading, updateMessagesUI]);
-
-  // Load older messages (prepend)
-  const loadOlderMessages = useCallback(() => {
-    if (isLoadingOlder || !nextPageUrl.current) return;
-
-    let isMounted = true;
-    loadOlderAbortControllerRef.current = new AbortController();
-
-    const fetchOlder = async () => {
-      try {
+        isLoadingOlderRef.current = true;
         setIsLoadingOlder(true);
-        setError(null);
+        loadOlderAbortRef.current?.abort();
+        const controller = new AbortController();
+        loadOlderAbortRef.current = controller;
 
-        // Extract path from full next URL
-        const url = new URL(nextPageUrl.current!);
-        const path = url.pathname + url.search;
+        void (async () => {
+            try {
+                const response = await api<CursorPage<Message>>(
+                    `/chat/rooms/${roomId}/messages?afterId=${encodeURIComponent(cursor)}&pageSize=${PAGE_SIZE}`,
+                    { signal: controller.signal },
+                );
+                if (controller.signal.aborted) return;
 
-        const response = await api<PaginatedResponse<Message>>(path);
+                [...response.data].reverse().forEach(upsert);
+                nextCursorRef.current = response.meta.nextCursor;
+                setHasOlderMessages(response.meta.nextCursor !== null);
+                updateUI();
+            } catch (err) {
+                if (controller.signal.aborted) return;
+                if (err instanceof ApiError && err.status === 401) return;
+                setError("Error al cargar más mensajes");
+            } finally {
+                if (!controller.signal.aborted) {
+                    isLoadingOlderRef.current = false;
+                    setIsLoadingOlder(false);
+                }
+            }
+        })();
+    }, [roomId, upsert, updateUI]);
 
-        if (isMounted && !loadOlderAbortControllerRef.current?.signal.aborted) {
-          // Reverse API response for chronological order
-          const reversed = response.results.reverse();
+    const sendMessage = useCallback(
+        async (content: string, attachment?: File): Promise<boolean> => {
+            const trimmed = content.trim();
+            if (!isValidMessageContent(trimmed)) {
+                setSendError("El mensaje debe tener al menos 1 carácter");
+                return false;
+            }
 
-          // Add to deduplication map (overwrites duplicates)
-          reversed.forEach((msg) => {
-            messagesById.current.set(msg.id, msg);
-          });
+            setIsSending(true);
+            setSendError(null);
 
-          sortedIds.current = Array.from(messagesById.current.keys());
-          nextPageUrl.current = response.next;
+            const messageId = newMessageId();
+            upsert({
+                id: messageId,
+                roomId,
+                contractId: null,
+                senderId: senderRef.current.id,
+                senderUsername: senderRef.current.username,
+                content: trimmed,
+                attachment: null,
+                createdAt: new Date().toISOString(),
+            });
+            updateUI();
 
-          updateMessagesUI();
-          setIsLoadingOlder(false);
-        }
-      } catch (err) {
-        if (isMounted && !loadOlderAbortControllerRef.current?.signal.aborted) {
-          if (err instanceof ApiError && err.status !== 401) {
-            setError("Error al cargar más mensajes");
-          }
-          setIsLoadingOlder(false);
-        }
-      }
+            const restSend = (attachmentKey?: string) =>
+                api<Message>(`/chat/rooms/${roomId}/messages`, {
+                    method: "POST",
+                    idempotencyKey: newIdempotencyKey(),
+                    body: { content: trimmed, attachment: attachmentKey, messageId },
+                });
+
+            try {
+                let attachmentKey: string | undefined;
+                if (attachment) {
+                    attachmentKey = await uploadFile(attachment, "message");
+                }
+
+                let stored: Message;
+                if (getSocket().connected) {
+                    try {
+                        stored = (
+                            await sendSocketMessage({
+                                messageId,
+                                roomId,
+                                content: trimmed,
+                                attachment: attachmentKey,
+                            })
+                        ).message;
+                    } catch {
+                        stored = await restSend(attachmentKey);
+                    }
+                } else {
+                    stored = await restSend(attachmentKey);
+                }
+
+                // Replace the optimistic placeholder with the stored message.
+                removeById(messageId);
+                upsert(stored);
+                updateUI();
+                setIsSending(false);
+                return true;
+            } catch {
+                removeById(messageId);
+                updateUI();
+                setSendError("Error al enviar el mensaje. Intenta de nuevo.");
+                setIsSending(false);
+                return false;
+            }
+        },
+        [roomId, removeById, upsert, updateUI],
+    );
+
+    useEffect(() => () => {
+        loadOlderAbortRef.current?.abort();
+    }, []);
+
+    return {
+        messages,
+        isLoading,
+        isLoadingOlder,
+        error,
+        hasOlderMessages,
+        loadOlderMessages,
+        sendMessage,
+        isSending,
+        sendError,
     };
-
-    fetchOlder();
-  }, [updateMessagesUI]);
-
-  // Send message
-  const sendMessage = useCallback(
-    async (content: string, attachment?: File): Promise<boolean> => {
-      const trimmed = content.trim();
-
-      // Validate content
-      if (!isValidMessageContent(trimmed)) {
-        setSendError("El mensaje debe tener al menos 1 carácter");
-        return false;
-      }
-
-      let isMounted = true;
-      sendAbortControllerRef.current = new AbortController();
-
-      try {
-        setIsSending(true);
-        setSendError(null);
-
-        let response: Message;
-
-        if (attachment) {
-          // Use multipart for file upload
-          const formData = new FormData();
-          formData.append("room", roomId);
-          formData.append("content", trimmed);
-          formData.append("attachment", attachment);
-
-          response = await apiMultipart<Message>(
-            `/api/chat/rooms/${roomId}/messages/`,
-            { method: "POST", body: formData },
-          );
-        } else {
-          // Use JSON for text-only
-          response = await api<Message>(`/api/chat/rooms/${roomId}/messages/`, {
-            method: "POST",
-            body: {
-              room: roomId,
-              content: trimmed,
-            },
-          });
-        }
-
-        if (isMounted && !sendAbortControllerRef.current?.signal.aborted) {
-          // Add message to map
-          messagesById.current.set(response.id, response);
-          sortedIds.current = Array.from(messagesById.current.keys());
-
-          updateMessagesUI();
-          setIsSending(false);
-          setSendError(null);
-          return true;
-        }
-
-        return false;
-      } catch (err) {
-        if (isMounted && !sendAbortControllerRef.current?.signal.aborted) {
-          if (err instanceof ApiError && err.status !== 401) {
-            setSendError("Error al enviar el mensaje. Intenta de nuevo.");
-          } else {
-            setSendError("Error de conexión");
-          }
-          setIsSending(false);
-          return false;
-        }
-
-        return false;
-      }
-    },
-    [roomId, updateMessagesUI],
-  );
-
-  // Cleanup on unmount
-  useEffect(() => {
-    return () => {
-      if (pollIntervalRef.current) {
-        clearInterval(pollIntervalRef.current);
-      }
-      if (pollAbortControllerRef.current) {
-        pollAbortControllerRef.current.abort();
-      }
-      if (loadOlderAbortControllerRef.current) {
-        loadOlderAbortControllerRef.current.abort();
-      }
-      if (sendAbortControllerRef.current) {
-        sendAbortControllerRef.current.abort();
-      }
-    };
-  }, []);
-
-  return {
-    messages,
-    isLoading,
-    isLoadingOlder,
-    error,
-    hasOlderMessages: nextPageUrl.current !== null,
-    loadOlderMessages,
-    sendMessage,
-    isSending,
-    sendError,
-  };
 }

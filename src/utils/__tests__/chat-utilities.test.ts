@@ -6,7 +6,7 @@ import {
   truncatePreview,
   deduplicateMessages,
 } from "@/utils/chat";
-import { Message } from "@/types/legacy-chat";
+import type { Message } from "@/types/chat";
 
 const mockRoomId = "550e8400-e29b-41d4-a716-446655440000";
 const mockUserId = "660e8400-e29b-41d4-a716-446655440001";
@@ -15,13 +15,13 @@ const createMockMessage = (
   overrides: Partial<Message> = {}
 ): Message => ({
   id: "msg-" + Math.random().toString(36).substr(2, 9),
-  room: mockRoomId,
-  contract: null,
-  sender: mockUserId,
-  sender_username: "TestUser",
+  roomId: mockRoomId,
+  contractId: null,
+  senderId: mockUserId,
+  senderUsername: "TestUser",
   content: "Test message",
   attachment: null,
-  timestamp: new Date().toISOString(),
+  createdAt: new Date().toISOString(),
   ...overrides,
 });
 
@@ -30,15 +30,15 @@ describe("Chat Utilities", () => {
     it("should sort messages by timestamp ascending", () => {
       const msg3 = createMockMessage({
         id: "msg3",
-        timestamp: "2024-01-01T10:02:00Z",
+        createdAt: "2024-01-01T10:02:00Z",
       });
       const msg1 = createMockMessage({
         id: "msg1",
-        timestamp: "2024-01-01T10:00:00Z",
+        createdAt: "2024-01-01T10:00:00Z",
       });
       const msg2 = createMockMessage({
         id: "msg2",
-        timestamp: "2024-01-01T10:01:00Z",
+        createdAt: "2024-01-01T10:01:00Z",
       });
 
       const sorted = sortMessages([msg3, msg2, msg1]);
@@ -49,10 +49,10 @@ describe("Chat Utilities", () => {
     });
 
     it("should use UUID as tie-breaker for identical timestamps", () => {
-      const timestamp = "2024-01-01T10:00:00Z";
-      const msg1 = createMockMessage({ id: "aaa-msg", timestamp });
-      const msg2 = createMockMessage({ id: "zzz-msg", timestamp });
-      const msg3 = createMockMessage({ id: "bbb-msg", timestamp });
+      const createdAt = "2024-01-01T10:00:00Z";
+      const msg1 = createMockMessage({ id: "aaa-msg", createdAt });
+      const msg2 = createMockMessage({ id: "zzz-msg", createdAt });
+      const msg3 = createMockMessage({ id: "bbb-msg", createdAt });
 
       const sorted = sortMessages([msg2, msg1, msg3]);
 
@@ -75,8 +75,8 @@ describe("Chat Utilities", () => {
 
     it("should not modify original array", () => {
       const messages = [
-        createMockMessage({ id: "msg3", timestamp: "2024-01-01T10:02:00Z" }),
-        createMockMessage({ id: "msg1", timestamp: "2024-01-01T10:00:00Z" }),
+        createMockMessage({ id: "msg3", createdAt: "2024-01-01T10:02:00Z" }),
+        createMockMessage({ id: "msg1", createdAt: "2024-01-01T10:00:00Z" }),
       ];
       const original = [...messages];
 
@@ -90,15 +90,15 @@ describe("Chat Utilities", () => {
     it("should merge and deduplicate messages by UUID", () => {
       const msg1 = createMockMessage({
         id: "msg1",
-        timestamp: "2024-01-01T10:00:00Z",
+        createdAt: "2024-01-01T10:00:00Z",
       });
       const msg2 = createMockMessage({
         id: "msg2",
-        timestamp: "2024-01-01T10:01:00Z",
+        createdAt: "2024-01-01T10:01:00Z",
       });
       const msg3 = createMockMessage({
         id: "msg3",
-        timestamp: "2024-01-01T10:02:00Z",
+        createdAt: "2024-01-01T10:02:00Z",
       });
 
       const existing = [msg2, msg1];
@@ -113,15 +113,15 @@ describe("Chat Utilities", () => {
     it("should return sorted result (oldest first)", () => {
       const msg3 = createMockMessage({
         id: "msg3",
-        timestamp: "2024-01-01T10:02:00Z",
+        createdAt: "2024-01-01T10:02:00Z",
       });
       const msg1 = createMockMessage({
         id: "msg1",
-        timestamp: "2024-01-01T10:00:00Z",
+        createdAt: "2024-01-01T10:00:00Z",
       });
       const msg2 = createMockMessage({
         id: "msg2",
-        timestamp: "2024-01-01T10:01:00Z",
+        createdAt: "2024-01-01T10:01:00Z",
       });
 
       const existing = [msg3];
