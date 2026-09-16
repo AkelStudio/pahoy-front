@@ -10,6 +10,8 @@ export interface ChatInputProps {
   sendError: string | null;
   isGigOwner: boolean; // shows "Send Contract" placeholder button
   onSendContract?: () => void; // triggers proposal modal
+  /** Called on each non-empty input change so the room can emit typing:start. */
+  onTyping?: () => void;
 }
 
 const CHARACTER_LIMIT = 10000;
@@ -21,6 +23,7 @@ export function ChatInput({
   sendError,
   isGigOwner,
   onSendContract,
+  onTyping,
 }: ChatInputProps) {
   const [content, setContent] = useState("");
   const inputRef = useRef<HTMLInputElement>(null);
@@ -38,6 +41,10 @@ export function ChatInput({
     }
 
     setContent(newValue);
+
+    if (newValue.trim().length > 0) {
+      onTyping?.();
+    }
   };
 
   const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {

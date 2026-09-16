@@ -4,6 +4,7 @@ import { ChevronLeft } from "@untitledui/icons";
 import { useChatMessages } from "@/hooks/use-chat-messages";
 import { useCurrentUser } from "@/hooks/use-current-user";
 import { useChatRooms } from "@/hooks/use-chat-rooms";
+import { useRoomRealtime, useTyping } from "@/hooks/use-room-realtime";
 import { MessageBubble } from "@/components/application/chat/message-bubble";
 import { ContractCard } from "@/components/application/chat/contract-card";
 import { ContractProposalModal } from "@/components/application/chat/contract-proposal-modal";
@@ -57,6 +58,10 @@ export function ChatConversation() {
   // Find the current room to get room data
   const currentRoom = rooms.find((r) => r.id === roomId);
 
+  // Typing/presence for this room (the room is joined by useChatMessages).
+  const { typingUserIds, onlineUserIds } = useRoomRealtime(roomId!);
+  const notifyTyping = useTyping(roomId!);
+
   // Fetch gig details when room is loaded
   useEffect(() => {
     if (!currentRoom?.gigId) return;
@@ -104,12 +109,25 @@ export function ChatConversation() {
       ? currentUser.id === currentRoom.clientUserId
       : false;
 
-  // `/v1` rooms carry no participant names; show a role label until T19/T20.
+  // `/v1` rooms carry no participant names. When the current user is the client,
+  // the counterparty is the gig's talent (`talentInfo`); the talent sees "Cliente"
+  // (the client's name is not exposed by the minimal room).
+  const talentName = gig?.talentInfo
+    ? `${gig.talentInfo.firstName ?? ""} ${gig.talentInfo.lastName ?? ""}`.trim()
+    : "";
   const otherParticipantName = currentRoom
     ? isGigOwner
       ? "Cliente"
-      : "Talento"
+      : talentName || "Talento"
     : "Usuario";
+
+  // Typing takes precedence over the presence count in the header.
+  const headerStatus =
+    typingUserIds.length > 0
+      ? "Escribiendo…"
+      : onlineUserIds.length > 1
+        ? `${onlineUserIds.length} en línea`
+        : null;
 
   // Handle back navigation
   const handleBack = () => {
@@ -206,6 +224,18 @@ export function ChatConversation() {
           {gig && (
             <p className="mt-0.5 text-xs text-tertiary">Gig: {gig.name}</p>
           )}
+          {headerStatus && (
+            <p
+              className={cx(
+                "mt-0.5 text-xs",
+                typingUserIds.length > 0
+                  ? "text-brand-600"
+                  : "text-tertiary",
+              )}
+            >
+              {headerStatus}
+            </p>
+          )}
           {isLoadingGig && !gig && (
             <p className="mt-0.5 text-xs text-tertiary">Cargando gig...</p>
           )}
@@ -295,6 +325,7 @@ export function ChatConversation() {
           sendError={sendError}
           isGigOwner={isGigOwner}
           onSendContract={() => setIsContractModalOpen(true)}
+          onTyping={notifyTyping}
         />
       </div>
 
