@@ -21,6 +21,9 @@ let refreshing: Promise<void> | null = null;
 type SessionEndedListener = () => void;
 const sessionEndedListeners = new Set<SessionEndedListener>();
 
+type SessionClearedListener = () => void;
+const sessionClearedListeners = new Set<SessionClearedListener>();
+
 function ensureInitialized(): void {
     if (initialized) return;
     initialized = true;
@@ -36,6 +39,25 @@ export function onSessionEnded(listener: SessionEndedListener): () => void {
 
 function emitSessionEnded(): void {
     for (const listener of sessionEndedListeners) {
+        try {
+            listener();
+        } catch {
+            // A broken listener must not prevent the others from running.
+        }
+    }
+}
+
+/**
+ * Register a listener fired whenever the session is cleared — explicit logout
+ * as well as a failed refresh. Used by the realtime client to drop its socket.
+ */
+export function onSessionCleared(listener: SessionClearedListener): () => void {
+    sessionClearedListeners.add(listener);
+    return () => sessionClearedListeners.delete(listener);
+}
+
+function emitSessionCleared(): void {
+    for (const listener of sessionClearedListeners) {
         try {
             listener();
         } catch {
@@ -65,7 +87,7 @@ export function setSession(access: string, refresh: string): void {
     localStorage.setItem(REFRESH_TOKEN_KEY, refresh);
 }
 
-/** Remove both tokens and clear cached `/v1` reads. Does not emit session-ended. */
+/** Remove both tokens, clear cached `/v1` reads, and notify clear listeners. */
 export function clearSession(): void {
     initialized = true;
     accessToken = null;
@@ -73,6 +95,7 @@ export function clearSession(): void {
     localStorage.removeItem(ACCESS_TOKEN_KEY);
     localStorage.removeItem(REFRESH_TOKEN_KEY);
     void clearApiCache();
+    emitSessionCleared();
 }
 
 /**
