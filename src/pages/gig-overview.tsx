@@ -22,6 +22,7 @@ import type { GigRetrieve, GigTalentInfo } from "@/types/gig";
 import type { Review } from "@/types/review";
 import { api, ApiError } from "@/utils/api";
 import { formatCoordinates, fromLocation } from "@/utils/coordinates";
+import { priceTypeUnit } from "@/utils/enums";
 import { newIdempotencyKey } from "@/utils/ids";
 import { mediaUrl } from "@/utils/media";
 import { formatMoney } from "@/utils/money";
@@ -304,7 +305,7 @@ export function GigOverview() {
                             {formatMoney(gig.price)}
                         </span>
                         <span className="text-sm text-tertiary">
-                            {" "}/ {gig.priceType === "Hourly" ? "hora" : "serv"}
+                            {" "}/ {priceTypeUnit(gig.priceType)}
                         </span>
                     </div>
                 </div>

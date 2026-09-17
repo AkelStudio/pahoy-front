@@ -4,6 +4,7 @@ import { useNavigate } from "react-router";
 import { Button } from "@/components/base/buttons/button";
 import { Toggle } from "@/components/base/toggle/toggle";
 import type { PriceType } from "@/types/common";
+import { priceTypeUnit } from "@/utils/enums";
 import { mediaUrl } from "@/utils/media";
 import { formatMoney } from "@/utils/money";
 
@@ -85,21 +86,10 @@ export function ServiceCard({
 
                     {/* Price line */}
                     <p className="mt-0.5 text-xs text-tertiary">
-                        {priceType === "Hourly" ? (
-                            <>
-                                <span className="font-semibold text-primary">
-                                    {formattedPrice}
-                                </span>
-                                {" "}por hora
-                            </>
-                        ) : (
-                            <>
-                                <span className="font-semibold text-primary">
-                                    {formattedPrice}
-                                </span>
-                                {" "}por servicio
-                            </>
-                        )}
+                        <span className="font-semibold text-primary">
+                            {formattedPrice}
+                        </span>
+                        {" "}por {priceTypeUnit(priceType ?? "Fixed")}
                     </p>
 
                     {/* Provider */}
@@ -134,21 +124,10 @@ export function ServiceCard({
                 {!status && (
                     <div className="mt-1 flex items-center justify-between">
                         <span className="text-sm text-tertiary">
-                            {priceType === "Hourly" ? (
-                                <>
-                                    Desde{" "}
-                                    <span className="font-bold text-primary">
-                                        {formattedPrice}
-                                    </span>
-                                </>
-                            ) : (
-                                <>
-                                    Desde{" "}
-                                    <span className="font-bold text-primary">
-                                        {formattedPrice}
-                                    </span>
-                                </>
-                            )}
+                            Desde{" "}
+                            <span className="font-bold text-primary">
+                                {formattedPrice}
+                            </span>
                         </span>
                         <Button
                             color="primary"

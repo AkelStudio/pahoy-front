@@ -7,7 +7,7 @@ import type { ContractStatus } from "@/types/common";
 import type { Contract } from "@/types/contract";
 import { api } from "@/utils/api";
 import { formatMessageTimestamp } from "@/utils/chat";
-import { contractStatusLabel } from "@/utils/enums";
+import { contractStatusLabel, priceTypeUnit } from "@/utils/enums";
 import { formatMoney } from "@/utils/money";
 
 export interface ContractCardProps {
@@ -155,7 +155,7 @@ export function ContractCard({
               </span>
               {contract.price !== null && (
                 <span className="text-xs text-tertiary">
-                  {contract.priceType === "Hourly" ? "por hora" : "por servicio"}
+                  por {priceTypeUnit(contract.priceType)}
                 </span>
               )}
             </div>
