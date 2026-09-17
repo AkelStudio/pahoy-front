@@ -219,9 +219,9 @@ export function GigOverview() {
                         className="w-full"
                     >
                         <div className="relative overflow-hidden rounded-2xl">
-                            <Carousel.Content className="h-56">
+                            <Carousel.Content className="aspect-video w-full">
                                 {images.map((img, idx) => (
-                                    <Carousel.Item key={idx} className="h-56">
+                                    <Carousel.Item key={idx} className="aspect-video">
                                         <button
                                             type="button"
                                             className="size-full cursor-zoom-in"
@@ -267,7 +267,7 @@ export function GigOverview() {
                         )}
                     </Carousel.Root>
                 ) : (
-                    <div className="h-56 rounded-2xl bg-neutral-100" />
+                    <div className="aspect-video rounded-2xl bg-neutral-100" />
                 )}
             </section>
 
