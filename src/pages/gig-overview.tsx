@@ -302,7 +302,7 @@ export function GigOverview() {
                     </div>
                     <div className="shrink-0">
                         <span className="text-xl font-bold text-brand-600">
-                            {formatMoney(gig.price)}
+                            {formatMoney(gig.price, gig.currency)}
                         </span>
                         <span className="text-sm text-tertiary">
                             {" "}/ {priceTypeUnit(gig.priceType)}

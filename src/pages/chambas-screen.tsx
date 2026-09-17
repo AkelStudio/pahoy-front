@@ -221,6 +221,7 @@ export function ChambasScreen() {
                                 providerName="Mi chamba"
                                 price={gig.price}
                                 priceType={gig.priceType}
+                                currency={gig.currency}
                                 imageUrl={gig.gigFrontImg ?? undefined}
                                 status={gig.isActive ? "active" : "inactive"}
                                 onToggleStatus={(isActive) =>

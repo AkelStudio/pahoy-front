@@ -3,7 +3,7 @@ import { useNavigate } from "react-router";
 
 import { Button } from "@/components/base/buttons/button";
 import { Toggle } from "@/components/base/toggle/toggle";
-import type { PriceType } from "@/types/common";
+import type { Currency, PriceType } from "@/types/common";
 import { priceTypeUnit } from "@/utils/enums";
 import { mediaUrl } from "@/utils/media";
 import { formatMoney } from "@/utils/money";
@@ -25,6 +25,8 @@ export interface ServiceCardProps {
     price: number | string;
     /** Price type — "Hourly" renders per-hour copy, otherwise per-service. */
     priceType?: PriceType;
+    /** Currency of the price; defaults to USD in `formatMoney`. */
+    currency?: Currency;
     /** Image URL for the service */
     imageUrl?: string;
     /** Optional active/inactive status indicator for Chambas context */
@@ -44,6 +46,7 @@ export function ServiceCard({
     isVerified = false,
     price,
     priceType,
+    currency,
     imageUrl,
     status,
     onToggleStatus,
@@ -59,8 +62,7 @@ export function ServiceCard({
         }
     };
 
-    const formattedPrice =
-        typeof price === "number" ? `$${price.toLocaleString()}` : formatMoney(price);
+    const formattedPrice = formatMoney(String(price), currency);
 
     const cardContent = (
         <>

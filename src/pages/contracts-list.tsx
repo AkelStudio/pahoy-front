@@ -105,7 +105,7 @@ function ContractItem({
                 )}
                 {contract.price !== null && (
                     <span className="text-sm font-bold text-brand-600">
-                        {formatMoney(contract.price)}
+                        {formatMoney(contract.price, contract.currency)}
                     </span>
                 )}
             </div>

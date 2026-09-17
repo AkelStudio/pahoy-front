@@ -151,6 +151,7 @@ export const HomeScreen = () => {
                                 isVerified
                                 price={gig.price}
                                 priceType={gig.priceType}
+                                currency={gig.currency}
                                 imageUrl={gig.gigFrontImg || undefined}
                             />
                         ))}

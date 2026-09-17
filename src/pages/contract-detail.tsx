@@ -120,7 +120,7 @@ export function ContractDetailPage() {
                 <div className="mt-4">
                     {contract.price !== null && (
                         <p className="text-display-xs font-bold text-primary">
-                            {formatMoney(contract.price)}
+                            {formatMoney(contract.price, contract.currency)}
                         </p>
                     )}
                     <p className="mt-0.5 text-sm text-tertiary">{priceTypeLabel(contract.priceType)}</p>

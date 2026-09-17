@@ -150,7 +150,7 @@ export function ContractCard({
             <div className="flex items-baseline gap-1">
               <span className="text-lg font-bold text-primary">
                 {contract.price !== null
-                  ? formatMoney(contract.price)
+                  ? formatMoney(contract.price, contract.currency)
                   : "Precio no definido"}
               </span>
               {contract.price !== null && (

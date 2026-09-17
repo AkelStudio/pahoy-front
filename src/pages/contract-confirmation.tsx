@@ -155,7 +155,7 @@ export function ContractConfirmationPage() {
                 {/* Price + price type */}
                 <div className="mt-4 flex items-center gap-2">
                     <span className="text-lg font-bold text-primary">
-                        {formatMoney(contract?.price)}
+                        {formatMoney(contract?.price, contract?.currency)}
                     </span>
                     <span className="text-sm text-tertiary">
                         {priceTypeLabel(contract?.priceType)}
