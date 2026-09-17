@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi, type Mock } from "vitest";
 
 vi.mock("@/components/application/image-cropper/image-cropper", () => ({
     ImageCropper: ({
@@ -29,7 +29,15 @@ vi.mock("@/components/application/image-cropper/image-cropper", () => ({
     ),
 }));
 
+vi.mock("@/utils/gig", async (importOriginal) => {
+    const actual = await importOriginal<typeof import("@/utils/gig")>();
+    return { ...actual, createGig: vi.fn() };
+});
+
 import { NuevaChambaScreen } from "@/pages/nueva-chamba-screen";
+import { createGig } from "@/utils/gig";
+
+const createGigMock = createGig as unknown as Mock;
 
 function renderScreen() {
     return render(
@@ -92,5 +100,37 @@ describe("NuevaChambaScreen photo upload", () => {
 
         expect(screen.queryByTestId("crop-target")).not.toBeInTheDocument();
         expect(screen.queryByAltText("Imagen Principal")).not.toBeInTheDocument();
+    });
+
+    it("defaults to Por servicio and shows the service hint", () => {
+        renderScreen();
+
+        expect(screen.getByRole("button", { name: "Por servicio" })).toHaveAttribute(
+            "aria-pressed",
+            "true",
+        );
+        expect(screen.getByText("En dólares, por servicio")).toBeInTheDocument();
+    });
+
+    it("submits the selected hourly price type", async () => {
+        renderScreen();
+
+        fireEvent.change(screen.getByLabelText(/¿Qué ofreces\?/), { target: { value: "Aire" } });
+        fireEvent.change(screen.getByLabelText(/Cuéntalo con detalle/), {
+            target: { value: "Detalle" },
+        });
+        fireEvent.change(screen.getByLabelText(/Precio/), { target: { value: "100" } });
+
+        fireEvent.click(screen.getByRole("button", { name: "Por hora" }));
+        expect(screen.getByText("En dólares, por hora")).toBeInTheDocument();
+
+        const form = document.querySelector("form") as HTMLFormElement;
+        fireEvent.submit(form);
+
+        await waitFor(() => expect(createGigMock).toHaveBeenCalledTimes(1));
+        expect(createGigMock.mock.calls[0][0]).toMatchObject({
+            priceType: "Hourly",
+            price: "100",
+        });
     });
 });
