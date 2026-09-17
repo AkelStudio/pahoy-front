@@ -11,7 +11,7 @@ import type { PriceType } from "@/types/common";
 import type { GigRetrieve } from "@/types/gig";
 import { api, ApiError } from "@/utils/api";
 import { setGigVersion, updateGig } from "@/utils/gig";
-import { uploadFile } from "@/utils/media";
+import { mediaUrl, uploadFile } from "@/utils/media";
 
 // --- Types ---
 
@@ -43,7 +43,7 @@ function ImageUploadSlot({ label, previewUrl, error, onClick, onRemove, hasImage
             >
                 {previewUrl ? (
                     <>
-                        <img src={previewUrl} alt={`Imagen ${label}`} className="size-full rounded-lg object-cover" />
+                        <img src={mediaUrl(previewUrl)} alt={`Imagen ${label}`} className="size-full rounded-lg object-cover" />
                         <div className="absolute inset-0 flex items-center justify-center rounded-lg bg-black/40 opacity-0 transition-opacity hover:opacity-100">
                             <Camera01 className="size-6 text-white" />
                         </div>

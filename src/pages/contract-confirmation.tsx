@@ -12,6 +12,7 @@ import type { ContractStatus } from "@/types/common";
 import { ApiError } from "@/utils/api";
 import { acceptContract } from "@/utils/contract";
 import { contractStatusLabel, priceTypeLabel } from "@/utils/enums";
+import { mediaUrl } from "@/utils/media";
 import { formatMoney } from "@/utils/money";
 
 const STATUS_COLOR_MAP: Record<
@@ -135,7 +136,7 @@ export function ContractConfirmationPage() {
                 {/* Gig image */}
                 {gig?.gigFrontImg && (
                     <img
-                        src={gig.gigFrontImg}
+                        src={mediaUrl(gig.gigFrontImg)}
                         alt={gig.name}
                         className="aspect-video w-full rounded-xl object-cover"
                     />

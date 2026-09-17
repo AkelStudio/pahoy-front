@@ -11,7 +11,7 @@ import type { Profile } from "@/types/profile";
 import type { User } from "@/types/user";
 import { fromLocation } from "@/utils/coordinates";
 import { api, ApiError } from "@/utils/api";
-import { uploadFile } from "@/utils/media";
+import { mediaUrl, uploadFile } from "@/utils/media";
 import { updateProfile } from "@/utils/profile";
 
 export function ProfileEdit() {
@@ -217,7 +217,7 @@ export function ProfileEdit() {
                     >
                         {profilePicUrl ? (
                             <img
-                                src={profilePicUrl}
+                                src={mediaUrl(profilePicUrl)}
                                 alt="Foto de perfil"
                                 className="size-24 rounded-full object-cover"
                             />

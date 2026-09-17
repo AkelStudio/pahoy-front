@@ -1,5 +1,7 @@
 import type { MediaPresignResponse, MediaUploadScope } from "@/types/media";
 import { api } from "@/utils/api";
+import { getAccessToken, getRefreshToken, refreshAccess } from "@/utils/auth";
+import { API_BASE } from "@/utils/config";
 
 /**
  * Presigned media uploads: `POST /v1/media/presign` → `PUT` bytes to the
@@ -54,4 +56,49 @@ export async function uploadFile(file: Blob, scope: UploadScope): Promise<string
     }
 
     return presign.key;
+}
+
+// --- Media reads (ADR 0011) ----------------------------------------------
+// Stored media values are S3 object keys (`<userId>/<scope>/<file>`), never
+// URLs. The API resolves them: GET /v1/media/<key> → 302 presigned GET.
+
+function mediaApiUrl(key: string): string {
+    return `${API_BASE}/media/${key.replace(/^\/+/, "")}`;
+}
+
+/**
+ * Resolves a stored media `key` to a fetchable URL.
+ *
+ * Absolute URLs (`http:`, `blob:`, `data:`) are returned unchanged so callers
+ * can pass either a key or an already-resolved URL (e.g. a fresh object URL).
+ */
+export function mediaUrl(key: string | null | undefined): string | undefined {
+    if (!key) return undefined;
+    if (/^[a-z][a-z0-9+.-]*:/i.test(key)) return key;
+    return mediaApiUrl(key);
+}
+
+/** `message` attachments are private (Bearer required); `profile`/`gig` are public. */
+export function isPrivateMedia(key: string): boolean {
+    return key.split("/")[1] === "message";
+}
+
+/**
+ * Fetches a private media object with the current access token (refreshing once
+ * on 401) and returns a blob object URL. Callers must revoke it when done.
+ */
+export async function fetchMediaBlobUrl(key: string): Promise<string> {
+    const url = mediaApiUrl(key);
+    const send = (token: string | null) =>
+        fetch(url, { headers: token ? { Authorization: `Bearer ${token}` } : {} });
+
+    let res = await send(getAccessToken());
+    if (res.status === 401 && getRefreshToken()) {
+        await refreshAccess();
+        res = await send(getAccessToken());
+    }
+    if (!res.ok) {
+        throw new Error(`Media fetch failed (${res.status})`);
+    }
+    return URL.createObjectURL(await res.blob());
 }

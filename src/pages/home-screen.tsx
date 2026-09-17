@@ -10,6 +10,7 @@ import type { Profile } from "@/types/profile";
 import type { User } from "@/types/user";
 import { api } from "@/utils/api";
 import { formatCoordinates, fromLocation } from "@/utils/coordinates";
+import { mediaUrl } from "@/utils/media";
 
 export const HomeScreen = () => {
     const navigate = useNavigate();
@@ -84,7 +85,7 @@ export const HomeScreen = () => {
                     >
                         {profilePicUrl ? (
                             <img
-                                src={profilePicUrl}
+                                src={mediaUrl(profilePicUrl)}
                                 alt="Foto de perfil"
                                 className="size-full object-cover"
                             />

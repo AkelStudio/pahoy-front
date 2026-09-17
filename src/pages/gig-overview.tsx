@@ -23,6 +23,7 @@ import type { Review } from "@/types/review";
 import { api, ApiError } from "@/utils/api";
 import { formatCoordinates, fromLocation } from "@/utils/coordinates";
 import { newIdempotencyKey } from "@/utils/ids";
+import { mediaUrl } from "@/utils/media";
 import { formatMoney } from "@/utils/money";
 
 // --- Component ---
@@ -148,9 +149,9 @@ export function GigOverview() {
 
     // Collect all images for the carousel
     const images: string[] = [];
-    if (gig?.gigFrontImg) images.push(gig.gigFrontImg);
-    if (gig?.gigSecondImg) images.push(gig.gigSecondImg);
-    if (gig?.gigThirdImg) images.push(gig.gigThirdImg);
+    if (gig?.gigFrontImg) images.push(mediaUrl(gig.gigFrontImg)!);
+    if (gig?.gigSecondImg) images.push(mediaUrl(gig.gigSecondImg)!);
+    if (gig?.gigThirdImg) images.push(mediaUrl(gig.gigThirdImg)!);
 
     // Calculate average rating from reviews
     const ratings = reviews
@@ -600,7 +601,7 @@ function TalentCard({ talentInfo }: { talentInfo: GigTalentInfo }) {
             {/* Avatar */}
             <div className="size-12 shrink-0 overflow-hidden rounded-full bg-brand-100">
                 <img
-                    src={talentInfo.profilePic || `https://api.dicebear.com/7.x/avataaars/svg?seed=${encodeURIComponent(displayName)}`}
+                    src={mediaUrl(talentInfo.profilePic) || `https://api.dicebear.com/7.x/avataaars/svg?seed=${encodeURIComponent(displayName)}`}
                     alt={displayName}
                     className="size-full object-cover"
                 />

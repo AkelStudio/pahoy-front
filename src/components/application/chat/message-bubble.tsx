@@ -1,4 +1,5 @@
 import type { ComponentPropsWithRef } from "react";
+import { useMediaUrl } from "@/hooks/use-media-url";
 import { formatMessageTimestamp } from "@/utils/chat";
 import { cx } from "@/utils/cx";
 
@@ -30,6 +31,8 @@ export function MessageBubble({
   ...props
 }: MessageBubbleProps) {
   const formattedTimestamp = formatMessageTimestamp(timestamp);
+  // `message` scope attachments are private; this resolves them via a blob URL.
+  const attachmentUrl = useMediaUrl(attachment);
 
   return (
     <div
@@ -55,9 +58,9 @@ export function MessageBubble({
         <p className="break-words">{content}</p>
 
         {/* Attachment */}
-        {attachment && (
+        {attachment && attachmentUrl && (
           <a
-            href={attachment}
+            href={attachmentUrl}
             target="_blank"
             rel="noopener noreferrer"
             className={cx(

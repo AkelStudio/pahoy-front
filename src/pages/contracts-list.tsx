@@ -8,6 +8,7 @@ import { Tabs } from "@/components/application/tabs/tabs";
 import { Button } from "@/components/base/buttons/button";
 import { useContractsList } from "@/hooks/use-contracts-list";
 import type { ContractListItem } from "@/types/contract";
+import { mediaUrl } from "@/utils/media";
 import { formatMoney } from "@/utils/money";
 
 /** Format `updatedAt` as a relative date label (e.g., "Hoy, 2:30 pm", "Mañana, 8:30 am") */
@@ -64,7 +65,7 @@ function ContractItem({
             <div className="size-16 shrink-0 overflow-hidden rounded-lg bg-neutral-100">
                 {contract.gigFrontImage ? (
                     <img
-                        src={contract.gigFrontImage}
+                        src={mediaUrl(contract.gigFrontImage)}
                         alt={contract.gigName}
                         className="size-full object-cover"
                     />

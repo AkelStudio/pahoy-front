@@ -10,6 +10,7 @@ import { useCurrentUser } from "@/hooks/use-current-user";
 import type { ContractStatus } from "@/types/common";
 import { cx } from "@/utils/cx";
 import { CONTRACT_TIMELINE_STEPS, contractStatusLabel, priceTypeLabel } from "@/utils/enums";
+import { mediaUrl } from "@/utils/media";
 import { formatMoney } from "@/utils/money";
 
 const getStatusColor = (status: ContractStatus | string) => {
@@ -172,7 +173,7 @@ export function ContractDetailPage() {
                         <div className="flex items-center gap-3">
                             {gig?.talentInfo.profilePic ? (
                                 <img
-                                    src={gig.talentInfo.profilePic}
+                                    src={mediaUrl(gig.talentInfo.profilePic)}
                                     alt={gig.talentInfo.firstName || "Talento"}
                                     className="size-10 rounded-full object-cover"
                                 />

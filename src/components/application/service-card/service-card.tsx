@@ -4,6 +4,7 @@ import { useNavigate } from "react-router";
 import { Button } from "@/components/base/buttons/button";
 import { Toggle } from "@/components/base/toggle/toggle";
 import type { PriceType } from "@/types/common";
+import { mediaUrl } from "@/utils/media";
 import { formatMoney } from "@/utils/money";
 
 export interface ServiceCardProps {
@@ -66,7 +67,7 @@ export function ServiceCard({
             <div className="size-16 shrink-0 overflow-hidden rounded-xl bg-neutral-100">
                 {imageUrl ? (
                     <img
-                        src={imageUrl}
+                        src={mediaUrl(imageUrl)}
                         alt={name}
                         className="size-full object-cover"
                     />

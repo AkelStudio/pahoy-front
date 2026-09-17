@@ -31,6 +31,7 @@ import type { User } from "@/types/user";
 import { api, ApiError } from "@/utils/api";
 import { clearSession, getRefreshToken } from "@/utils/auth";
 import { fromLocation } from "@/utils/coordinates";
+import { mediaUrl } from "@/utils/media";
 
 export function Profile() {
     const navigate = useNavigate();
@@ -204,7 +205,7 @@ export function Profile() {
                     <div className="relative">
                         {profilePicUrl ? (
                             <img
-                                src={profilePicUrl}
+                                src={mediaUrl(profilePicUrl)}
                                 alt="Foto de perfil"
                                 className="size-20 rounded-full border-4 border-white object-cover shadow-sm"
                             />
