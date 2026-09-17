@@ -7,14 +7,10 @@ import { LoadingIndicator } from "@/components/application/loading-indicator/loa
 import { Tabs } from "@/components/application/tabs/tabs";
 import { Button } from "@/components/base/buttons/button";
 import { useContractsList } from "@/hooks/use-contracts-list";
-import type { ContractListItem } from "@/types/legacy-chat";
+import type { ContractListItem } from "@/types/contract";
+import { formatMoney } from "@/utils/money";
 
-/** Format a price as currency (e.g., "$1,500") */
-function formatPrice(price: number): string {
-    return `$${price.toLocaleString("en-US", { minimumFractionDigits: 0, maximumFractionDigits: 2 })}`;
-}
-
-/** Format updated_at as a relative date label (e.g., "Hoy, 2:30 pm", "Mañana, 8:30 am") */
+/** Format `updatedAt` as a relative date label (e.g., "Hoy, 2:30 pm", "Mañana, 8:30 am") */
 function formatRelativeDate(dateString: string): string {
     const date = new Date(dateString);
     const now = new Date();
@@ -66,10 +62,10 @@ function ContractItem({
         >
             {/* Gig thumbnail */}
             <div className="size-16 shrink-0 overflow-hidden rounded-lg bg-neutral-100">
-                {contract.gig_front_image ? (
+                {contract.gigFrontImage ? (
                     <img
-                        src={contract.gig_front_image}
-                        alt={contract.gig_name}
+                        src={contract.gigFrontImage}
+                        alt={contract.gigName}
                         className="size-full object-cover"
                     />
                 ) : (
@@ -84,18 +80,18 @@ function ContractItem({
             {/* Content */}
             <div className="flex flex-1 flex-col gap-0.5 overflow-hidden">
                 <span className="truncate text-sm font-semibold text-primary">
-                    {contract.gig_name}
+                    {contract.gigName}
                 </span>
                 <span className="flex items-center gap-1 text-xs text-secondary">
-                    <span className="truncate">{contract.counterparty_name}</span>
-                    {contract.counterparty_verified && (
+                    <span className="truncate">{contract.counterpartyName}</span>
+                    {contract.counterpartyVerified && (
                         <span className="flex size-3.5 shrink-0 items-center justify-center rounded-full bg-brand-600 text-[8px] font-bold text-white">
                             ✓
                         </span>
                     )}
                 </span>
                 <span className="text-xs text-tertiary">
-                    {formatRelativeDate(contract.updated_at)}
+                    {formatRelativeDate(contract.updatedAt)}
                 </span>
             </div>
 
@@ -108,7 +104,7 @@ function ContractItem({
                 )}
                 {contract.price !== null && (
                     <span className="text-sm font-bold text-brand-600">
-                        {formatPrice(contract.price)}
+                        {formatMoney(contract.price)}
                     </span>
                 )}
             </div>
@@ -122,8 +118,8 @@ export function ContractsListPage() {
     const scrollContainerRef = useRef<HTMLDivElement>(null);
 
     // Always call both hooks (hooks can't be conditional)
-    const enCurso = useContractsList(["Activo", "Confirmado"]);
-    const historial = useContractsList(["Concluido", "Cancelado"]);
+    const enCurso = useContractsList(["Active", "Confirmed"]);
+    const historial = useContractsList(["Concluded", "Canceled"]);
 
     // Select active data based on tab
     const activeData = selectedTab === "en-curso" ? enCurso : historial;

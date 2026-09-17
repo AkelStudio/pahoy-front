@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 
+import type { ContractStatus, Page } from "@/types/common";
+import type { ContractListItem } from "@/types/contract";
 import { api, ApiError } from "@/utils/api";
-import type { Contract, ContractListItem, PaginatedResponse } from "@/types/legacy-chat";
 
 export interface UseContractsListReturn {
   contracts: ContractListItem[];
@@ -13,237 +14,136 @@ export interface UseContractsListReturn {
 }
 
 /**
- * Custom hook to fetch and manage paginated contracts filtered by status.
+ * Fetches contracts filtered by status from `/v1/contracts/list?status=`.
  *
- * Fetches one request per status value from GET /api/contracts/list/?status=X on mount.
- * Merges results sorted by updated_at descending with deduplication by contract ID.
- * Supports page-number pagination (20 results/page per status) with loadMore().
- * Handles loading, error, and retry states following the useChatRooms pattern.
+ * One request per status on mount; the enriched items are merged, deduplicated
+ * by id, and sorted by `updatedAt` descending. Page-number pagination uses
+ * `meta.totalPages` per status, and `loadMore()` advances every status that
+ * still has pages.
  */
 export function useContractsList(
-  statuses: Contract["status"][],
+  statuses: ContractStatus[],
 ): UseContractsListReturn {
   const [contracts, setContracts] = useState<ContractListItem[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [hasMore, setHasMore] = useState(false);
 
-  // Track current page and whether there are more results per status
   const pagesRef = useRef<Record<string, number>>({});
-  const hasMorePerStatusRef = useRef<Record<string, boolean>>({});
+  const totalPagesRef = useRef<Record<string, number>>({});
   const isLoadingMoreRef = useRef(false);
 
-  // Stable reference to statuses to avoid re-fetching on every render
   const statusesKey = statuses.join(",");
 
-  /** Merge, deduplicate, and sort contracts by updated_at descending */
-  function mergeContracts(existing: ContractListItem[], incoming: ContractListItem[]): ContractListItem[] {
-    const map = new Map<string, ContractListItem>();
-    for (const c of existing) {
-      map.set(c.id, c);
-    }
-    for (const c of incoming) {
-      map.set(c.id, c);
-    }
-    return Array.from(map.values()).sort(
-      (a, b) => new Date(b.updated_at).getTime() - new Date(a.updated_at).getTime(),
-    );
-  }
-
-  // Fetch initial page on mount or when statuses change
-  useEffect(() => {
-    let isMounted = true;
-    const controller = new AbortController();
-
-    // Reset pagination state
+  const resetPagination = () => {
     const pages: Record<string, number> = {};
-    const hasMorePerStatus: Record<string, boolean> = {};
+    const totalPages: Record<string, number> = {};
     for (const status of statuses) {
       pages[status] = 1;
-      hasMorePerStatus[status] = true;
+      totalPages[status] = 1;
     }
     pagesRef.current = pages;
-    hasMorePerStatusRef.current = hasMorePerStatus;
+    totalPagesRef.current = totalPages;
+  };
 
-    const fetchInitial = async () => {
-      try {
-        setError(null);
-        setIsLoading(true);
-        setContracts([]);
+  const recomputeHasMore = () => {
+    setHasMore(
+      statuses.some(
+        (status) =>
+          (pagesRef.current[status] ?? 1) < (totalPagesRef.current[status] ?? 1),
+      ),
+    );
+  };
 
-        const requests = statuses.map((status) =>
-          api<PaginatedResponse<ContractListItem>>(
-            `/api/contracts/list/?status=${encodeURIComponent(status)}`,
+  const fetchInitial = async (signal: AbortSignal, isMounted: () => boolean) => {
+    try {
+      setError(null);
+      setIsLoading(true);
+      setContracts([]);
+
+      const responses = await Promise.all(
+        statuses.map((status) =>
+          api<Page<ContractListItem>>(
+            `/contracts/list?status=${encodeURIComponent(status)}`,
+            { signal },
           ),
-        );
+        ),
+      );
 
-        const responses = await Promise.all(requests);
+      if (!isMounted() || signal.aborted) return;
 
-        if (isMounted && !controller.signal.aborted) {
-          let allResults: ContractListItem[] = [];
+      const merged = mergeContracts([], responses.flatMap((r) => r.data));
+      responses.forEach((response, index) => {
+        pagesRef.current[statuses[index]] = response.meta.page;
+        totalPagesRef.current[statuses[index]] = response.meta.totalPages;
+      });
 
-          for (let i = 0; i < statuses.length; i++) {
-            const status = statuses[i];
-            const response = responses[i];
-            allResults = [...allResults, ...response.results];
-            hasMorePerStatusRef.current[status] = response.next !== null;
-          }
+      setContracts(merged);
+      recomputeHasMore();
+      setIsLoading(false);
+    } catch (err) {
+      if (!isMounted() || signal.aborted) return;
+      setError(errorMessage(err));
+      setIsLoading(false);
+    }
+  };
 
-          setContracts(mergeContracts([], allResults));
-          setIsLoading(false);
-        }
-      } catch (err) {
-        if (isMounted && !controller.signal.aborted) {
-          if (err instanceof ApiError) {
-            if (err.status === 401) {
-              // 401 is handled by api() utility and redirects automatically
-              return;
-            }
-            setError("Error al cargar los contratos");
-          } else {
-            setError("Error de conexión");
-          }
-          setIsLoading(false);
-        }
-      }
-    };
+  useEffect(() => {
+    let mounted = true;
+    const controller = new AbortController();
 
-    fetchInitial();
+    resetPagination();
+    void fetchInitial(controller.signal, () => mounted);
 
     return () => {
-      isMounted = false;
+      mounted = false;
       controller.abort();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [statusesKey]);
 
   const loadMore = () => {
-    // Check if any status still has more results
     const statusesWithMore = statuses.filter(
-      (s) => hasMorePerStatusRef.current[s],
+      (status) =>
+        (pagesRef.current[status] ?? 1) < (totalPagesRef.current[status] ?? 1),
     );
 
     if (isLoadingMoreRef.current || statusesWithMore.length === 0) return;
-
     isLoadingMoreRef.current = true;
-    let isMounted = true;
 
-    const fetchMore = async () => {
+    void (async () => {
       try {
-        setError(null);
+        const results = await Promise.all(
+          statusesWithMore.map((status) => {
+            const nextPage = (pagesRef.current[status] ?? 1) + 1;
+            return api<Page<ContractListItem>>(
+              `/contracts/list?status=${encodeURIComponent(status)}&page=${nextPage}`,
+            ).then((response) => ({ status, response }));
+          }),
+        );
 
-        // Increment page for each status that has more
-        const requests = statusesWithMore.map((status) => {
-          const nextPage = pagesRef.current[status] + 1;
-          return api<PaginatedResponse<ContractListItem>>(
-            `/api/contracts/list/?status=${encodeURIComponent(status)}&page=${nextPage}`,
-          ).then((response) => ({ status, response, page: nextPage }));
-        });
-
-        const results = await Promise.all(requests);
-
-        if (isMounted) {
-          let incoming: ContractListItem[] = [];
-
-          for (const { status, response, page } of results) {
-            pagesRef.current[status] = page;
-            hasMorePerStatusRef.current[status] = response.next !== null;
-            incoming = [...incoming, ...response.results];
-          }
-
-          setContracts((prev) => mergeContracts(prev, incoming));
+        let incoming: ContractListItem[] = [];
+        for (const { status, response } of results) {
+          pagesRef.current[status] = response.meta.page;
+          totalPagesRef.current[status] = response.meta.totalPages;
+          incoming = [...incoming, ...response.data];
         }
+
+        setContracts((prev) => mergeContracts(prev, incoming));
+        recomputeHasMore();
       } catch (err) {
-        if (isMounted) {
-          if (err instanceof ApiError) {
-            if (err.status === 401) {
-              return;
-            }
-            setError("Error al cargar los contratos");
-          } else {
-            setError("Error de conexión");
-          }
-        }
+        setError(errorMessage(err));
       } finally {
-        if (isMounted) {
-          isLoadingMoreRef.current = false;
-        }
+        isLoadingMoreRef.current = false;
       }
-    };
-
-    fetchMore();
-
-    return () => {
-      isMounted = true;
-    };
+    })();
   };
 
   const retry = () => {
     if (isLoading) return;
-
-    let isMounted = true;
-    const controller = new AbortController();
-
-    // Reset pagination state
-    const pages: Record<string, number> = {};
-    const hasMorePerStatus: Record<string, boolean> = {};
-    for (const status of statuses) {
-      pages[status] = 1;
-      hasMorePerStatus[status] = true;
-    }
-    pagesRef.current = pages;
-    hasMorePerStatusRef.current = hasMorePerStatus;
-
-    const fetchRetry = async () => {
-      try {
-        setIsLoading(true);
-        setError(null);
-        setContracts([]);
-
-        const requests = statuses.map((status) =>
-          api<PaginatedResponse<ContractListItem>>(
-            `/api/contracts/list/?status=${encodeURIComponent(status)}`,
-          ),
-        );
-
-        const responses = await Promise.all(requests);
-
-        if (isMounted && !controller.signal.aborted) {
-          let allResults: ContractListItem[] = [];
-
-          for (let i = 0; i < statuses.length; i++) {
-            const status = statuses[i];
-            const response = responses[i];
-            allResults = [...allResults, ...response.results];
-            hasMorePerStatusRef.current[status] = response.next !== null;
-          }
-
-          setContracts(mergeContracts([], allResults));
-          setIsLoading(false);
-        }
-      } catch (err) {
-        if (isMounted && !controller.signal.aborted) {
-          if (err instanceof ApiError) {
-            if (err.status === 401) {
-              return;
-            }
-            setError("Error al cargar los contratos");
-          } else {
-            setError("Error de conexión");
-          }
-          setIsLoading(false);
-        }
-      }
-    };
-
-    fetchRetry();
-
-    return () => {
-      isMounted = false;
-      controller.abort();
-    };
+    resetPagination();
+    void fetchInitial(new AbortController().signal, () => true);
   };
-
-  const hasMore = statuses.some((s) => hasMorePerStatusRef.current[s]);
 
   return {
     contracts,
@@ -253,4 +153,26 @@ export function useContractsList(
     loadMore,
     retry,
   };
+}
+
+/** Merge, deduplicate, and sort enriched contracts by `updatedAt` descending. */
+function mergeContracts(
+  existing: ContractListItem[],
+  incoming: ContractListItem[],
+): ContractListItem[] {
+  const map = new Map<string, ContractListItem>();
+  for (const contract of existing) map.set(contract.id, contract);
+  for (const contract of incoming) map.set(contract.id, contract);
+  return Array.from(map.values()).sort(
+    (a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime(),
+  );
+}
+
+function errorMessage(err: unknown): string | null {
+  if (err instanceof ApiError) {
+    // 401 is handled by api() (refresh + redirect); don't surface it here.
+    if (err.status === 401) return null;
+    return "Error al cargar los contratos";
+  }
+  return "Error de conexión";
 }
