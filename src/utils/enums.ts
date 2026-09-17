@@ -31,8 +31,3 @@ export function priceTypeLabel(value: PriceType | string | null | undefined): st
 export function contractStatusLabel(value: ContractStatus | string | null | undefined): string {
     return value ? (CONTRACT_STATUS_LABELS[value as ContractStatus] ?? value) : "";
 }
-
-/** Map a legacy/Spanish price type to the `/v1` enum. */
-export function toApiPriceType(value: string | null | undefined): PriceType {
-    return value === "Horas" || value === "Hourly" ? "Hourly" : "Fixed";
-}

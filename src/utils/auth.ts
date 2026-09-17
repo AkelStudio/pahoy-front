@@ -153,23 +153,3 @@ export async function clearApiCache(): Promise<void> {
     }
 }
 
-// --- Temporary migration aliases (removed in T22) -------------------------
-// Kept so call sites not yet migrated to `getAccessToken`/`setSession`/`clearSession`
-// still compile.
-
-/** @deprecated Use {@link getAccessToken}. */
-export function getToken(): string | null {
-    return getAccessToken();
-}
-
-/** @deprecated Use {@link setSession}. Sets only the access token. */
-export function setToken(token: string): void {
-    ensureInitialized();
-    accessToken = token;
-    localStorage.setItem(ACCESS_TOKEN_KEY, token);
-}
-
-/** @deprecated Use {@link clearSession}. */
-export function clearToken(): void {
-    clearSession();
-}

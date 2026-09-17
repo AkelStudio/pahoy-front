@@ -16,11 +16,13 @@ import { Carousel } from "@/components/application/carousel/carousel-base";
 import { Button } from "@/components/base/buttons/button";
 import { useCurrentUser } from "@/hooks/use-current-user";
 import { useReverseGeocode } from "@/hooks/use-reverse-geocode";
+import type { ChatRoom } from "@/types/chat";
 import type { Page } from "@/types/common";
 import type { GigRetrieve, GigTalentInfo } from "@/types/gig";
 import type { Review } from "@/types/review";
 import { api, ApiError } from "@/utils/api";
-import { formatCoordinates, fromGeoJSON } from "@/utils/coordinates";
+import { formatCoordinates, fromLocation } from "@/utils/coordinates";
+import { newIdempotencyKey } from "@/utils/ids";
 import { formatMoney } from "@/utils/money";
 
 // --- Component ---
@@ -114,12 +116,9 @@ export function GigOverview() {
         }, 15000); // 15-second timeout
 
         try {
-            interface ChatRoom {
-                id: string;
-            }
-
-            const room = await api<ChatRoom>("/api/chat/rooms/create/", {
+            const room = await api<ChatRoom>("/chat/rooms/create", {
                 method: "POST",
+                idempotencyKey: newIdempotencyKey(),
                 body: { gig: id },
             });
 
@@ -134,11 +133,12 @@ export function GigOverview() {
             setIsCreatingRoom(false);
 
             if (err instanceof ApiError) {
-                if (err.status === 400) {
-                    setRoomCreationError("No se pudo crear la sala de chat. Intenta de nuevo.");
+                if (err.status === 403) {
+                    setRoomCreationError("No puedes iniciar un chat en tu propia chamba.");
+                } else if (err.status === 404) {
+                    setRoomCreationError("Esta chamba ya no está disponible.");
                 } else {
-                    // Network or 5xx error
-                    setRoomCreationError("Error de conexión. Intenta de nuevo.");
+                    setRoomCreationError("No se pudo crear la sala de chat. Intenta de nuevo.");
                 }
             } else {
                 setRoomCreationError("Error de conexión. Intenta de nuevo.");
@@ -578,7 +578,7 @@ function TalentCard({ talentInfo }: { talentInfo: GigTalentInfo }) {
         .filter(Boolean)
         .join(" ") || "Talento verificado";
 
-    const coordinates = fromGeoJSON(talentInfo.location);
+    const coordinates = fromLocation(talentInfo.location);
     const { address, error: geocodeError } = useReverseGeocode(coordinates);
 
     // Show a compact location: pick 2 relevant segments

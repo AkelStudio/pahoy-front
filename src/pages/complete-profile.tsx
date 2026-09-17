@@ -16,13 +16,13 @@ import { updateProfile } from "@/utils/profile";
 import { updateUserLocation } from "@/utils/user-location";
 
 interface ProfileFormErrors {
-    first_name?: string;
-    last_name?: string;
-    birth_date?: string;
-    document_id?: string;
-    phone_number?: string;
+    firstName?: string;
+    lastName?: string;
+    birthDate?: string;
+    documentId?: string;
+    phoneNumber?: string;
     bio?: string;
-    profile_pic?: string;
+    profilePic?: string;
 }
 
 export function CompleteProfile() {
@@ -163,10 +163,10 @@ export function CompleteProfile() {
 
     const validateForm = (): boolean => {
         const newErrors: ProfileFormErrors = {};
-        if (!firstName.trim()) newErrors.first_name = "El nombre es requerido";
-        if (!lastName.trim()) newErrors.last_name = "El apellido es requerido";
-        if (!birthDate) newErrors.birth_date = "La fecha de nacimiento es requerida";
-        if (!documentNumber.trim()) newErrors.document_id = "El documento es requerido";
+        if (!firstName.trim()) newErrors.firstName = "El nombre es requerido";
+        if (!lastName.trim()) newErrors.lastName = "El apellido es requerido";
+        if (!birthDate) newErrors.birthDate = "La fecha de nacimiento es requerida";
+        if (!documentNumber.trim()) newErrors.documentId = "El documento es requerido";
         setErrors(newErrors);
         return Object.keys(newErrors).length === 0;
     };
@@ -199,13 +199,13 @@ export function CompleteProfile() {
             if (err instanceof ApiError) {
                 const fe = err.fieldErrors;
                 const newErrors: ProfileFormErrors = {};
-                if (fe.firstName) newErrors.first_name = fe.firstName[0];
-                if (fe.lastName) newErrors.last_name = fe.lastName[0];
-                if (fe.birthDate) newErrors.birth_date = fe.birthDate[0];
-                if (fe.documentId) newErrors.document_id = fe.documentId[0];
-                if (fe.phoneNumber) newErrors.phone_number = fe.phoneNumber[0];
+                if (fe.firstName) newErrors.firstName = fe.firstName[0];
+                if (fe.lastName) newErrors.lastName = fe.lastName[0];
+                if (fe.birthDate) newErrors.birthDate = fe.birthDate[0];
+                if (fe.documentId) newErrors.documentId = fe.documentId[0];
+                if (fe.phoneNumber) newErrors.phoneNumber = fe.phoneNumber[0];
                 if (fe.bio) newErrors.bio = fe.bio[0];
-                if (fe.profilePic) newErrors.profile_pic = fe.profilePic[0];
+                if (fe.profilePic) newErrors.profilePic = fe.profilePic[0];
                 setErrors(newErrors);
             }
         } finally {
@@ -291,15 +291,15 @@ export function CompleteProfile() {
                         value={firstName}
                         onChange={(value) => {
                             setFirstName(value);
-                            if (errors.first_name)
+                            if (errors.firstName)
                                 setErrors((prev) => ({
                                     ...prev,
-                                    first_name: undefined,
+                                    firstName: undefined,
                                 }));
                         }}
                         isRequired
-                        isInvalid={!!errors.first_name}
-                        hint={errors.first_name}
+                        isInvalid={!!errors.firstName}
+                        hint={errors.firstName}
                     />
 
                     <Input
@@ -308,15 +308,15 @@ export function CompleteProfile() {
                         value={lastName}
                         onChange={(value) => {
                             setLastName(value);
-                            if (errors.last_name)
+                            if (errors.lastName)
                                 setErrors((prev) => ({
                                     ...prev,
-                                    last_name: undefined,
+                                    lastName: undefined,
                                 }));
                         }}
                         isRequired
-                        isInvalid={!!errors.last_name}
-                        hint={errors.last_name}
+                        isInvalid={!!errors.lastName}
+                        hint={errors.lastName}
                     />
 
                     <Input
@@ -325,15 +325,15 @@ export function CompleteProfile() {
                         value={birthDate}
                         onChange={(value) => {
                             setBirthDate(value);
-                            if (errors.birth_date)
+                            if (errors.birthDate)
                                 setErrors((prev) => ({
                                     ...prev,
-                                    birth_date: undefined,
+                                    birthDate: undefined,
                                 }));
                         }}
                         isRequired
-                        isInvalid={!!errors.birth_date}
-                        hint={errors.birth_date}
+                        isInvalid={!!errors.birthDate}
+                        hint={errors.birthDate}
                     />
 
                     {/* Document ID composite input */}
@@ -350,10 +350,10 @@ export function CompleteProfile() {
                                             | "PASS"
                                             | "OTHER",
                                     );
-                                    if (errors.document_id)
+                                    if (errors.documentId)
                                         setErrors((prev) => ({
                                             ...prev,
-                                            document_id: undefined,
+                                            documentId: undefined,
                                         }));
                                 }}
                                 className="rounded-lg bg-primary px-3 py-2 text-sm ring-1 ring-primary ring-inset"
@@ -368,19 +368,19 @@ export function CompleteProfile() {
                                 value={documentNumber}
                                 onChange={(e) => {
                                     setDocumentNumber(e.target.value);
-                                    if (errors.document_id)
+                                    if (errors.documentId)
                                         setErrors((prev) => ({
                                             ...prev,
-                                            document_id: undefined,
+                                            documentId: undefined,
                                         }));
                                 }}
                                 inputMode="numeric"
-                                isInvalid={!!errors.document_id}
+                                isInvalid={!!errors.documentId}
                             />
                         </div>
-                        {errors.document_id && (
+                        {errors.documentId && (
                             <HintText isInvalid>
-                                {errors.document_id}
+                                {errors.documentId}
                             </HintText>
                         )}
                     </div>
@@ -392,14 +392,14 @@ export function CompleteProfile() {
                         value={phoneNumber}
                         onChange={(value) => {
                             setPhoneNumber(value);
-                            if (errors.phone_number)
+                            if (errors.phoneNumber)
                                 setErrors((prev) => ({
                                     ...prev,
-                                    phone_number: undefined,
+                                    phoneNumber: undefined,
                                 }));
                         }}
-                        isInvalid={!!errors.phone_number}
-                        hint={errors.phone_number}
+                        isInvalid={!!errors.phoneNumber}
+                        hint={errors.phoneNumber}
                     />
 
                     <Input

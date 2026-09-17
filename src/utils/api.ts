@@ -1,5 +1,5 @@
 import { getAccessToken, getRefreshToken, refreshAccess } from "@/utils/auth";
-import { API_BASE, API_ORIGIN } from "@/utils/config";
+import { API_BASE } from "@/utils/config";
 
 /**
  * Transport layer for the `/v1` API.
@@ -215,42 +215,3 @@ export function api<T>(path: string, options: RequestOptions = {}): Promise<T> {
     return request<T>(path, options, false);
 }
 
-// --- Temporary migration shims (removed in T22) ---------------------------
-// These still speak the legacy contract so unmigrated call sites fail loudly
-// against `/api/*` instead of silently half-working against `/v1`.
-
-/**
- * @deprecated Legacy multipart upload. Use {@link uploadFile} from `@/utils/media`.
- * Kept only so unmigrated pages compile; it targets the legacy `/api/*` paths.
- */
-export async function apiMultipart<T>(
-    path: string,
-    { method = "PATCH", body }: { method?: string; body: FormData },
-): Promise<T> {
-    const headers: Record<string, string> = {};
-    const authToken = getAccessToken();
-    if (authToken) headers.Authorization = `Token ${authToken}`;
-
-    const res = await fetch(`${API_ORIGIN}${path}`, { method, headers, body });
-
-    if (res.ok) {
-        if (res.status === 204) return undefined as T;
-        const text = await res.text();
-        if (!text) return undefined as T;
-        return JSON.parse(text) as T;
-    }
-
-    throw await parseError(res);
-}
-
-/** @deprecated Migrated by T04 to the Bearer session. */
-export async function validateToken(): Promise<boolean> {
-    const token = getAccessToken();
-    if (!token) return false;
-    try {
-        await api("/api/auth/user/");
-        return true;
-    } catch {
-        return false;
-    }
-}

@@ -30,7 +30,7 @@ import type { Profile } from "@/types/profile";
 import type { User } from "@/types/user";
 import { api, ApiError } from "@/utils/api";
 import { clearSession, getRefreshToken } from "@/utils/auth";
-import { fromGeoJSON } from "@/utils/coordinates";
+import { fromLocation } from "@/utils/coordinates";
 
 export function Profile() {
     const navigate = useNavigate();
@@ -66,7 +66,7 @@ export function Profile() {
                 setFirstName(profileData.firstName ?? "");
                 setLastName(profileData.lastName ?? "");
                 setProfilePicUrl(profileData.profilePic);
-                setUserCoordinates(fromGeoJSON(userData.location));
+                setUserCoordinates(fromLocation(userData.location));
             } catch {
                 setFetchError(
                     "No pudimos cargar tu perfil. Intenta de nuevo mas tarde.",

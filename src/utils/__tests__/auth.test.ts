@@ -149,14 +149,20 @@ describe("auth session store", () => {
         expect(listener).not.toHaveBeenCalled();
     });
 
-    it("keeps legacy aliases working mid-migration", async () => {
+    it("notifies session-cleared listeners on logout", async () => {
         const auth = await loadAuth();
+        const listener = vi.fn();
+        const unsubscribe = auth.onSessionCleared(listener);
 
-        auth.setToken("legacy-access");
-        expect(auth.getToken()).toBe("legacy-access");
+        auth.setSession("access-1", "refresh-1");
+        auth.clearSession();
 
-        auth.clearToken();
-        expect(auth.getToken()).toBeNull();
+        expect(listener).toHaveBeenCalledTimes(1);
+        expect(auth.getAccessToken()).toBeNull();
         expect(localStorage.getItem(ACCESS_KEY)).toBeNull();
+
+        unsubscribe();
+        auth.clearSession();
+        expect(listener).toHaveBeenCalledTimes(1);
     });
 });

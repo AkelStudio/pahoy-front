@@ -1,73 +1,33 @@
 /**
- * Coordinate conversion utilities for handling GeoJSON and API format differences.
- * 
- * GeoJSON format uses [longitude, latitude] array order.
- * The Nominatim API expects lat and lon query parameters in that order.
- * The backend Location_API expects { latitude, longitude } as separate fields.
+ * Coordinate conversion utilities.
+ *
+ * `/v1` returns locations as `[longitude, latitude]` tuples (PostGIS order);
+ * the Nominatim API expects `lat`/`lon` query params, and location updaters send
+ * `{ latitude, longitude }`.
  */
+
+/** Coordinates in the shape a location component works with. */
+export interface Coordinates {
+  latitude: number;
+  longitude: number;
+}
 
 /**
- * Extracts latitude and longitude from a `/v1` `[longitude, latitude]` tuple, a
- * GeoJSON Point object, or a WKT POINT string.
+ * Converts a `/v1` `[longitude, latitude]` tuple to `{ latitude, longitude }`.
  *
- * Supported formats:
- * - `/v1` tuple: `[longitude, latitude]`
- * - GeoJSON: `{ type: "Point", coordinates: [longitude, latitude] }`
- * - WKT: `"SRID=4326;POINT (longitude latitude)"` or `"POINT (longitude latitude)"`
- * - null/undefined: returns null
- *
- * @param location - tuple, GeoJSON Point, WKT string, or null/undefined
- * @returns Object with latitude and longitude properties, or null if invalid
+ * Returns `null` for `null`/`undefined` or malformed tuples.
  */
-export function fromGeoJSON(
-  location:
-    | string
-    | [number, number]
-    | { type: string; coordinates: [number, number] }
-    | null
-    | undefined
-): { latitude: number; longitude: number } | null {
-  if (location == null) {
+export function fromLocation(
+  location: [number, number] | null | undefined
+): Coordinates | null {
+  if (!Array.isArray(location) || location.length < 2) {
     return null;
   }
-
-  // Handle the `/v1` tuple form: [longitude, latitude]
-  if (Array.isArray(location)) {
-    const [longitude, latitude] = location;
-    if (typeof longitude !== "number" || typeof latitude !== "number") {
-      return null;
-    }
-    return { latitude, longitude };
+  const [longitude, latitude] = location;
+  if (typeof longitude !== "number" || typeof latitude !== "number") {
+    return null;
   }
-
-  // Handle WKT string format: "SRID=4326;POINT (lng lat)" or "POINT (lng lat)"
-  if (typeof location === "string") {
-    const match = location.match(/POINT\s*\(\s*([-\d.]+)\s+([-\d.]+)\s*\)/);
-    if (!match) {
-      return null;
-    }
-    const longitude = parseFloat(match[1]);
-    const latitude = parseFloat(match[2]);
-    if (isNaN(longitude) || isNaN(latitude)) {
-      return null;
-    }
-    return { latitude, longitude };
-  }
-
-  // Handle GeoJSON object format
-  if (
-    typeof location === "object" &&
-    Array.isArray(location.coordinates) &&
-    location.coordinates.length >= 2
-  ) {
-    // coordinates[0] = longitude, coordinates[1] = latitude (GeoJSON format)
-    return {
-      latitude: location.coordinates[1],
-      longitude: location.coordinates[0],
-    };
-  }
-
-  return null;
+  return { latitude, longitude };
 }
 
 /**
@@ -80,12 +40,6 @@ export function fromGeoJSON(
  */
 export function formatCoordinates(latitude: number, longitude: number): string {
   return `${latitude.toFixed(4)}, ${longitude.toFixed(4)}`;
-}
-
-/** Coordinates in the shape a location component works with. */
-export interface Coordinates {
-  latitude: number;
-  longitude: number;
 }
 
 /** Converts a kilometre distance (UI) to metres (`radiusMeters` query param). */

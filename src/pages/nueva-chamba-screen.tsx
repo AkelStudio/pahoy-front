@@ -7,8 +7,8 @@ import { Button } from "@/components/base/buttons/button";
 import { Input } from "@/components/base/input/input";
 import { TextArea } from "@/components/base/textarea/textarea";
 import { ImageCropper } from "@/components/application/image-cropper/image-cropper";
+import type { PriceType } from "@/types/common";
 import { ApiError } from "@/utils/api";
-import { toApiPriceType } from "@/utils/enums";
 import { createGig } from "@/utils/gig";
 import { uploadFile } from "@/utils/media";
 
@@ -75,7 +75,7 @@ export function NuevaChambaScreen() {
     const [name, setName] = useState("");
     const [description, setDescription] = useState("");
     const [price, setPrice] = useState("");
-    const [priceType] = useState<"Fijo" | "Horas">("Fijo");
+    const priceType: PriceType = "Fixed";
     const [isActive] = useState(true);
     const [tags] = useState("");
     const [errors, setErrors] = useState<{
@@ -252,7 +252,7 @@ export function NuevaChambaScreen() {
             name: name.trim(),
             description: description.trim(),
             price: price.trim(),
-            priceType: toApiPriceType(priceType),
+            priceType,
             isActive,
         };
         const parsedTags = tags

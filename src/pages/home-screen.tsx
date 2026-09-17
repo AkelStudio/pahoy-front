@@ -9,7 +9,7 @@ import type { Gig } from "@/types/gig";
 import type { Profile } from "@/types/profile";
 import type { User } from "@/types/user";
 import { api } from "@/utils/api";
-import { formatCoordinates, fromGeoJSON } from "@/utils/coordinates";
+import { formatCoordinates, fromLocation } from "@/utils/coordinates";
 
 export const HomeScreen = () => {
     const navigate = useNavigate();
@@ -52,7 +52,7 @@ export const HomeScreen = () => {
                     userData.username;
                 setDisplayName(name);
                 setProfilePicUrl(profileData.profilePic);
-                setCoordinates(fromGeoJSON(userData.location));
+                setCoordinates(fromLocation(userData.location));
             } catch {
                 setGigs([]);
             } finally {

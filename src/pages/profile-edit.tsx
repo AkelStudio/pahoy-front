@@ -9,7 +9,7 @@ import { Input } from "@/components/base/input/input";
 import { LocationSection } from "@/components/application/location/location-section";
 import type { Profile } from "@/types/profile";
 import type { User } from "@/types/user";
-import { fromGeoJSON } from "@/utils/coordinates";
+import { fromLocation } from "@/utils/coordinates";
 import { api, ApiError } from "@/utils/api";
 import { uploadFile } from "@/utils/media";
 import { updateProfile } from "@/utils/profile";
@@ -52,7 +52,7 @@ export function ProfileEdit() {
                 setBio(profileData.bio ?? "");
                 setPhoneNumber(profileData.phoneNumber ?? "");
                 setProfilePicUrl(profileData.profilePic);
-                setUserCoordinates(fromGeoJSON(userData.location));
+                setUserCoordinates(fromLocation(userData.location));
             } catch {
                 setFetchError(
                     "No pudimos cargar tu perfil. Intenta de nuevo más tarde.",

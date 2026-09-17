@@ -3,6 +3,7 @@ import { useNavigate } from "react-router";
 
 import { Button } from "@/components/base/buttons/button";
 import { Toggle } from "@/components/base/toggle/toggle";
+import type { PriceType } from "@/types/common";
 import { formatMoney } from "@/utils/money";
 
 export interface ServiceCardProps {
@@ -20,8 +21,8 @@ export interface ServiceCardProps {
     isVerified?: boolean;
     /** Starting price — `/v1` sends a decimal string; legacy callers may pass a number. */
     price: number | string;
-    /** Price type — when "Horas"/"Hourly" renders "$price/hr", otherwise "Desde $price" */
-    priceType?: "Fijo" | "Horas" | "Fixed" | "Hourly";
+    /** Price type — "Hourly" renders per-hour copy, otherwise per-service. */
+    priceType?: PriceType;
     /** Image URL for the service */
     imageUrl?: string;
     /** Optional active/inactive status indicator for Chambas context */
@@ -83,7 +84,7 @@ export function ServiceCard({
 
                     {/* Price line */}
                     <p className="mt-0.5 text-xs text-tertiary">
-                        {priceType === "Horas" ? (
+                        {priceType === "Hourly" ? (
                             <>
                                 <span className="font-semibold text-primary">
                                     {formattedPrice}
@@ -132,7 +133,7 @@ export function ServiceCard({
                 {!status && (
                     <div className="mt-1 flex items-center justify-between">
                         <span className="text-sm text-tertiary">
-                            {priceType === "Horas" ? (
+                            {priceType === "Hourly" ? (
                                 <>
                                     Desde{" "}
                                     <span className="font-bold text-primary">
