@@ -9,6 +9,7 @@ Pa·Hoy is a mobile-first platform that connects local talent with clients who n
 - **Tailwind CSS 4** — Utility-first styling with custom design tokens
 - **React Aria Components** — Accessible, unstyled component primitives
 - **React Router 7** — Client-side routing
+- **Socket.IO client** — Realtime chat (messages, typing, presence)
 - **Motion (Framer Motion)** — Page transitions and animations
 - **Leaflet + React Leaflet** — Interactive maps for location selection
 - **Recharts** — Data charts
@@ -47,6 +48,9 @@ See `.kilo/specs/pahoy-front-v1-migration/environment.md` for the full runbook.
 | `npm run build` | TypeScript check + production build |
 | `npm run preview` | Preview production build locally |
 | `npm run test` | Run tests (Vitest, single run) |
+| `npm run cap:sync` | Copy the web build into the Capacitor Android project |
+| `npm run cap:build` | Build + sync + assemble a debug Android APK |
+| `npm run cap:open` | Open the Android project in Android Studio |
 
 ## Project Structure
 
@@ -66,14 +70,18 @@ src/
 
 ## Key Features
 
-- User registration and login (JWT auth)
+- User registration and login with an access/refresh token pair (2FA supported)
 - Service ("gig") listing, search with distance filter, and detail view
-- Gig creation and editing with image upload
+- Gig creation and editing with presigned image uploads
 - Location selection via interactive Leaflet map
-- Real-time chat between talent and clients
+- Real-time chat between talent and clients (Socket.IO: messages, typing, presence)
 - Contract proposal and management lifecycle
 - Profile completion with geolocation and reverse geocoding
 - Bottom tab navigation (Home, Search, Chambas, Messages, Profile)
+
+> **API contract:** the app targets the backend `/v1` API defined in
+> `pahoy-backend/docs/frontend-integration.md` and `openapi.json`. The migration
+> record lives in `.kilo/specs/pahoy-front-v1-migration/`.
 
 ## Design
 
