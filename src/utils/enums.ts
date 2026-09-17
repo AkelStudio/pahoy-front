@@ -3,8 +3,14 @@ import type { ContractStatus, PriceType } from "@/types/common";
 /** English `/v1` enum values → existing Spanish UI copy. */
 
 export const PRICE_TYPE_LABELS: Record<PriceType, string> = {
-    Fixed: "Fijo",
+    Fixed: "Por servicio",
     Hourly: "Por hora",
+};
+
+/** Compact unit used inline after an amount ("100 / hora", "100 por servicio"). */
+export const PRICE_TYPE_UNITS: Record<PriceType, string> = {
+    Fixed: "servicio",
+    Hourly: "hora",
 };
 
 export const CONTRACT_STATUS_LABELS: Record<ContractStatus, string> = {
@@ -26,6 +32,10 @@ export const CONTRACT_TIMELINE_STEPS = [
 
 export function priceTypeLabel(value: PriceType | string | null | undefined): string {
     return value ? (PRICE_TYPE_LABELS[value as PriceType] ?? value) : "";
+}
+
+export function priceTypeUnit(value: PriceType | string | null | undefined): string {
+    return value ? (PRICE_TYPE_UNITS[value as PriceType] ?? value) : "";
 }
 
 export function contractStatusLabel(value: ContractStatus | string | null | undefined): string {
