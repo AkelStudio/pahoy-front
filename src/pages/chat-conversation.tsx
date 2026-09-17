@@ -344,6 +344,7 @@ export function ChatConversation() {
             name: gig.name,
             price: gig.price,
             priceType: gig.priceType,
+            currency: gig.currency,
           }}
         />
       )}

@@ -4,10 +4,11 @@ import { Button } from "@/components/base/buttons/button";
 import { Input } from "@/components/base/input/input";
 import { PriceTypeSelector } from "@/components/application/price-type-selector/PriceTypeSelector";
 import { useIdempotencyKey } from "@/hooks/use-idempotency-key";
-import type { PriceType } from "@/types/common";
+import type { Currency, PriceType } from "@/types/common";
 import type { Message } from "@/types/chat";
 import { api, ApiError } from "@/utils/api";
 import { createContract } from "@/utils/contract";
+import { currencyLabel, currencySymbol } from "@/utils/currency";
 import { newIdempotencyKey, newMessageId } from "@/utils/ids";
 
 export interface ContractProposalModalProps {
@@ -20,6 +21,7 @@ export interface ContractProposalModalProps {
         name: string;
         price: string | null;
         priceType: PriceType;
+        currency: Currency;
     };
 }
 
@@ -170,6 +172,11 @@ export function ContractProposalModal({ isOpen, onClose, onSuccess, roomId, gig 
                                 disabled={isSubmitting}
                                 error={errors.priceType}
                             />
+
+                            {/* Currency is inherited from the gig (immutable) */}
+                            <p className="text-sm text-tertiary">
+                                Moneda: {currencyLabel(gig.currency)} ({currencySymbol(gig.currency)})
+                            </p>
 
                             {/* General error */}
                             {errors._general && <p className="text-sm text-error-primary">{errors._general}</p>}
