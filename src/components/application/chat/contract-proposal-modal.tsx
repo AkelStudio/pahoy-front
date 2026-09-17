@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Dialog, Modal, ModalOverlay } from "@/components/application/modals/modal";
 import { Button } from "@/components/base/buttons/button";
 import { Input } from "@/components/base/input/input";
+import { PriceTypeSelector } from "@/components/application/price-type-selector/PriceTypeSelector";
 import { useIdempotencyKey } from "@/hooks/use-idempotency-key";
 import type { PriceType } from "@/types/common";
 import type { Message } from "@/types/chat";
@@ -162,37 +163,13 @@ export function ContractProposalModal({ isOpen, onClose, onSuccess, roomId, gig 
                                 inputMode="decimal"
                             />
 
-                            {/* Price type radio group */}
-                            <div className="flex flex-col gap-1.5">
-                                <span className="text-sm font-medium text-secondary">Tipo de precio</span>
-                                <div className="flex gap-2">
-                                    <button
-                                        type="button"
-                                        disabled={isSubmitting}
-                                        onClick={() => setPriceType("Fixed")}
-                                        className={`flex-1 rounded-lg px-4 py-2.5 text-sm font-semibold transition-colors ${
-                                            priceType === "Fixed"
-                                                ? "bg-brand-solid text-white shadow-xs"
-                                                : "bg-primary text-secondary ring-1 ring-primary ring-inset hover:bg-primary_hover"
-                                        } disabled:cursor-not-allowed disabled:opacity-50`}
-                                    >
-                                        Fijo
-                                    </button>
-                                    <button
-                                        type="button"
-                                        disabled={isSubmitting}
-                                        onClick={() => setPriceType("Hourly")}
-                                        className={`flex-1 rounded-lg px-4 py-2.5 text-sm font-semibold transition-colors ${
-                                            priceType === "Hourly"
-                                                ? "bg-brand-solid text-white shadow-xs"
-                                                : "bg-primary text-secondary ring-1 ring-primary ring-inset hover:bg-primary_hover"
-                                        } disabled:cursor-not-allowed disabled:opacity-50`}
-                                    >
-                                        Horas
-                                    </button>
-                                </div>
-                                {errors.priceType && <span className="text-sm text-error-primary">{errors.priceType}</span>}
-                            </div>
+                            {/* Price type */}
+                            <PriceTypeSelector
+                                value={priceType}
+                                onChange={setPriceType}
+                                disabled={isSubmitting}
+                                error={errors.priceType}
+                            />
 
                             {/* General error */}
                             {errors._general && <p className="text-sm text-error-primary">{errors._general}</p>}
