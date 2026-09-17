@@ -30,6 +30,9 @@ export interface ApiErrorEnvelope {
 
 export type PriceType = "Fixed" | "Hourly";
 
+/** Currencies available for pricing (ISO 4217 codes). */
+export type Currency = "USD" | "VES" | "PEN";
+
 export type ContractStatus =
     | "Proposal"
     | "Active"

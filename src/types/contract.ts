@@ -1,4 +1,4 @@
-import type { ContractStatus, PriceType } from "@/types/common";
+import type { ContractStatus, Currency, PriceType } from "@/types/common";
 
 /** `ContractResponse` — plain contract (no counterparty fields). */
 export interface Contract {
@@ -8,6 +8,7 @@ export interface Contract {
     status: ContractStatus;
     price: string | null;
     priceType: PriceType;
+    currency: Currency;
     createdAt: string;
     updatedAt: string;
     version: number;
@@ -26,6 +27,7 @@ export interface CreateContractPayload {
     gig: string;
     price?: string;
     priceType?: PriceType;
+    currency?: Currency;
 }
 
 export interface ContractUpdatePayload {

@@ -1,4 +1,4 @@
-import type { PriceType } from "@/types/common";
+import type { Currency, PriceType } from "@/types/common";
 
 /** `GigResponse` — `/v1/gigs/list|create|update`. `price` is a decimal string. */
 export interface Gig {
@@ -11,6 +11,7 @@ export interface Gig {
     gigThirdImg: string | null;
     price: string;
     priceType: PriceType;
+    currency: Currency;
     isActive: boolean;
     tags: string[] | null;
     createdAt: string;
@@ -39,6 +40,7 @@ export interface GigCreatePayload {
     gigThirdImg?: string;
     price: string;
     priceType: PriceType;
+    currency?: Currency;
     tags?: string[];
     isActive?: boolean;
 }

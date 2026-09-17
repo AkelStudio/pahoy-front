@@ -17,6 +17,7 @@ const mockContract: Contract = {
   status: "Active",
   price: "18",
   priceType: "Hourly",
+  currency: "USD",
   createdAt: "2024-01-01T00:00:00Z",
   updatedAt: "2024-01-02T00:00:00Z",
   version: 1,

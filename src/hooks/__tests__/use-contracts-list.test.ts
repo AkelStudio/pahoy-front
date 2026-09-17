@@ -21,6 +21,7 @@ function item(id: string, updatedAt: string): ContractListItem {
         status: "Active",
         price: "100",
         priceType: "Fixed",
+        currency: "USD",
         createdAt: "2024-01-01T00:00:00Z",
         updatedAt,
         version: 1,
