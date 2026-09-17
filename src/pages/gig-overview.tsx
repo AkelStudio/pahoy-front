@@ -505,7 +505,7 @@ function ImageLightbox({
                     transition={{ duration: 0.2 }}
                 >
                     {/* Header */}
-                    <div className="flex items-center justify-between px-4 pt-4 pb-2">
+                    <div className="flex shrink-0 items-center justify-between px-4 pt-4 pb-2">
                         <span className="text-sm text-white/70">
                             {currentIndex + 1} / {images.length}
                         </span>
@@ -518,8 +518,9 @@ function ImageLightbox({
                         </button>
                     </div>
 
-                    {/* Image */}
-                    <div className="flex flex-1 items-center justify-center px-4">
+                    {/* Image — min-h-0 lets this flex child shrink to the space left
+                        by the header/dots, so max-h-full actually fits the viewport. */}
+                    <div className="flex min-h-0 flex-1 items-center justify-center overflow-hidden px-4">
                         <motion.img
                             key={currentIndex}
                             src={images[currentIndex]}
@@ -553,7 +554,7 @@ function ImageLightbox({
 
                     {/* Dots */}
                     {images.length > 1 && (
-                        <div className="flex justify-center gap-1.5 pb-8 pt-4">
+                        <div className="flex shrink-0 justify-center gap-1.5 pb-8 pt-4">
                             {images.map((_, idx) => (
                                 <button
                                     key={idx}
