@@ -70,18 +70,36 @@ price-type state, `types/legacy-chat.ts`, `PaginatedResponse`, and
 `src/hooks/USE_CHAT_MESSAGES_IMPLEMENTATION.md`. `gig-overview` now creates rooms
 via `/v1/chat/rooms/create` with an `Idempotency-Key`.
 
+## Post-T24 follow-up — media reads (ADR 0011)
+
+The backend guide gained a media read route; implemented on the frontend:
+
+- `GET /v1/media/<key>` → **302** presigned GET. `profile`/`gig` are public;
+  `message` requires `Bearer`.
+- `src/utils/media.ts`: `mediaUrl(key)` (key → API URL; passes absolute/`blob:`/
+  `data:` through), `isPrivateMedia(key)`, `fetchMediaBlobUrl(key)` (Bearer +
+  one 401 refresh → blob URL).
+- `src/hooks/use-media-url.ts`: resolves public keys synchronously and private
+  `message` attachments to a blob URL (revoked on change/unmount).
+- Wired at every render site: service card, home/profile/profile-edit avatars,
+  gig-overview carousel + talent avatar, contracts list, contract confirmation,
+  contract detail, edit-chamba, and chat `message-bubble` attachments.
+- Also observed (backend `9a1ca4a`): `/auth/user` now returns the stored
+  `location` as `[longitude, latitude]`; `fromLocation()` already consumes it, so
+  home/profile coordinates populate after a location update.
+
+Live probe confirmed: public media `302`, anonymous `message` `401`, authed
+`message` `302`, malformed scope `404`, and the location tuple on `/auth/user`.
+
 ## Open gaps / decisions to remember
 
 - **OQ-F9** no TOTP status read endpoint → local `pahoy_totp_enabled` hint only.
-- **OQ-F10 (needs a backend/deployment decision):** `presign` is PUT-only and the
-  bucket is private; `profilePic`/`Gig.*Img`/message `attachment` are raw storage
-  **keys**, so persisted media cannot render as `<img src>`. Uploads preview via a
-  local object URL. Needs public read/CDN or a GET presign.
+- **OQ-F10 resolved** by ADR 0011 (media read route); see the follow-up section above.
 - **OQ-F7:** contract update/delete (204, `If-Match`) helpers exist at the API
   level but are not surfaced in the UI yet; the contract-detail cancel button is
   still inert.
-- `/auth/user` always returns `location: null` (by design); `/gigs/search` 422s when
-  the caller has no location. `PATCH /auth/update-location` takes `{latitude,longitude}`.
+- `/gigs/search` 422s when the caller has no location. `PATCH /auth/update-location`
+  takes `{latitude,longitude}`; `GET /auth/user` returns `location` as `[lon,lat]`.
 - Gig image clearing sends `""` (update schema accepts strings, not null).
 
 ## Environment (details in `environment.md`)
