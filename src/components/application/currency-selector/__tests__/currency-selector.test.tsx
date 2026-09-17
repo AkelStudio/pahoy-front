@@ -1,11 +1,30 @@
 import { fireEvent, render, screen } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi, type Mock } from "vitest";
+
+vi.mock("@/utils/api", () => ({ api: vi.fn() }));
 
 import { CurrencySelector } from "@/components/application/currency-selector/CurrencySelector";
+import { api } from "@/utils/api";
+import { __resetCurrencyCacheForTests, loadCurrencies } from "@/utils/currency";
+
+const apiMock = api as unknown as Mock;
+
+const CATALOG = [
+    { code: "USD", label: "Dólar", symbol: "$", inlineName: "dólares" },
+    { code: "VES", label: "Bolívar", symbol: "Bs", inlineName: "bolívares" },
+    { code: "PEN", label: "Sol", symbol: "S/", inlineName: "soles" },
+];
 
 function selectElement() {
     return screen.getByRole("combobox", { name: "Moneda" }) as HTMLSelectElement;
 }
+
+beforeEach(async () => {
+    vi.clearAllMocks();
+    __resetCurrencyCacheForTests();
+    apiMock.mockResolvedValue({ data: CATALOG });
+    await loadCurrencies(true);
+});
 
 describe("CurrencySelector", () => {
     it("renders a dropdown with every currency and the selected value", () => {

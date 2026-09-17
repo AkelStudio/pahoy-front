@@ -1,36 +1,85 @@
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi, type Mock } from "vitest";
 
+vi.mock("@/utils/api", () => ({ api: vi.fn() }));
+
+import { api } from "@/utils/api";
 import {
-    CURRENCIES,
-    CURRENCY_INLINE_NAMES,
-    CURRENCY_LABELS,
-    CURRENCY_SYMBOLS,
+    __resetCurrencyCacheForTests,
     currencyInlineName,
     currencyLabel,
     currencySymbol,
+    getCurrencies,
+    loadCurrencies,
 } from "@/utils/currency";
 
-describe("currency model", () => {
-    it("lists the available currencies in order", () => {
-        expect(CURRENCIES).toEqual(["USD", "VES", "PEN"]);
+const apiMock = api as unknown as Mock;
+
+const CATALOG = [
+    { code: "USD", label: "Dólar", symbol: "$", inlineName: "dólares" },
+    { code: "VES", label: "Bolívar", symbol: "Bs", inlineName: "bolívares" },
+    { code: "PEN", label: "Sol", symbol: "S/", inlineName: "soles" },
+];
+
+beforeEach(() => {
+    vi.clearAllMocks();
+    __resetCurrencyCacheForTests();
+});
+
+describe("currency catalog cache", () => {
+    it("falls back to USD before the catalog is loaded", () => {
+        expect(getCurrencies().map((entry) => entry.code)).toEqual(["USD"]);
+        expect(currencySymbol("VES")).toBe("$");
+        expect(currencyLabel("PEN")).toBe("Dólar");
+        expect(currencyInlineName("VES")).toBe("dólares");
     });
 
-    it("maps codes to labels and symbols", () => {
-        expect(CURRENCY_LABELS).toEqual({ USD: "Dólar", VES: "Bolívar", PEN: "Sol" });
-        expect(CURRENCY_SYMBOLS).toEqual({ USD: "$", VES: "Bs", PEN: "S/" });
-        expect(currencyLabel("VES")).toBe("Bolívar");
-        expect(currencySymbol("PEN")).toBe("S/");
+    it("loads, exposes, and caches the catalog", async () => {
+        apiMock.mockResolvedValue({ data: CATALOG });
+
+        const list = await loadCurrencies();
+
+        expect(list).toEqual(CATALOG);
+        expect(getCurrencies()).toEqual(CATALOG);
+        expect(currencySymbol("VES")).toBe("Bs");
+        expect(currencyLabel("PEN")).toBe("Sol");
+        expect(currencyInlineName("VES")).toBe("bolívares");
+
+        // Later calls resolve from the cache (no extra request).
+        await loadCurrencies();
+        expect(apiMock).toHaveBeenCalledTimes(1);
     });
 
-    it("maps inline names for hints", () => {
-        expect(CURRENCY_INLINE_NAMES.VES).toBe("bolívares");
-        expect(currencyInlineName("PEN")).toBe("soles");
+    it("shares the in-flight request between concurrent callers", async () => {
+        apiMock.mockResolvedValue({ data: CATALOG });
+
+        await Promise.all([loadCurrencies(), loadCurrencies()]);
+
+        expect(apiMock).toHaveBeenCalledTimes(1);
     });
 
-    it("falls back to USD for unknown or missing values", () => {
-        expect(currencySymbol("EUR")).toBe("$");
-        expect(currencySymbol(null)).toBe("$");
-        expect(currencyLabel(undefined)).toBe("Dólar");
-        expect(currencyInlineName("EUR")).toBe("dólares");
+    it("falls back to USD when the request fails", async () => {
+        apiMock.mockRejectedValue(new Error("offline"));
+
+        const list = await loadCurrencies();
+
+        expect(list.map((entry) => entry.code)).toEqual(["USD"]);
+        expect(currencySymbol("VES")).toBe("$");
+    });
+
+    it("ignores a malformed response and keeps the fallback", async () => {
+        apiMock.mockResolvedValue({} as never);
+
+        const list = await loadCurrencies();
+
+        expect(list.map((entry) => entry.code)).toEqual(["USD"]);
+    });
+
+    it("refetches when forced", async () => {
+        apiMock.mockResolvedValue({ data: CATALOG });
+
+        await loadCurrencies();
+        await loadCurrencies(true);
+
+        expect(apiMock).toHaveBeenCalledTimes(2);
     });
 });

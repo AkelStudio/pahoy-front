@@ -1,42 +1,75 @@
 import type { Currency } from "@/types/common";
+import { api } from "@/utils/api";
 
-/** Currencies offered in the UI, in display order. */
-export const CURRENCIES: readonly Currency[] = ["USD", "VES", "PEN"];
+export interface CurrencyInfo {
+    code: Currency;
+    label: string;
+    symbol: string;
+    inlineName: string;
+}
 
-export const CURRENCY_LABELS: Record<Currency, string> = {
-    USD: "Dólar",
-    VES: "Bolívar",
-    PEN: "Sol",
+/**
+ * Minimal fallback so amounts never render broken before the catalog loads or
+ * if the request fails. The backend catalog is the source of truth.
+ */
+const USD_FALLBACK: CurrencyInfo = {
+    code: "USD",
+    label: "Dólar",
+    symbol: "$",
+    inlineName: "dólares",
 };
 
-export const CURRENCY_SYMBOLS: Record<Currency, string> = {
-    USD: "$",
-    VES: "Bs",
-    PEN: "S/",
-};
+let catalog: CurrencyInfo[] | null = null;
+let inFlight: Promise<CurrencyInfo[]> | null = null;
 
-/** Lowercase plural used in hints ("En dólares, por servicio"). */
-export const CURRENCY_INLINE_NAMES: Record<Currency, string> = {
-    USD: "dólares",
-    VES: "bolívares",
-    PEN: "soles",
-};
+/**
+ * Fetches `/v1/currencies` once and caches it. Concurrent callers share the
+ * in-flight request; later calls resolve from the cache (pass `force` to refetch).
+ */
+export function loadCurrencies(force = false): Promise<CurrencyInfo[]> {
+    if (catalog && !force) return Promise.resolve(catalog);
+    if (inFlight && !force) return inFlight;
 
-function isCurrency(value: unknown): value is Currency {
-    return typeof value === "string" && (CURRENCIES as readonly string[]).includes(value);
+    inFlight = api<{ data: CurrencyInfo[] }>("/currencies")
+        .then((res) => {
+            if (Array.isArray(res.data)) catalog = res.data;
+            return catalog ?? [USD_FALLBACK];
+        })
+        .catch(() => catalog ?? [USD_FALLBACK])
+        .finally(() => {
+            inFlight = null;
+        });
+
+    return inFlight;
+}
+
+/** Cached catalog (USD-only until the first load completes). */
+export function getCurrencies(): CurrencyInfo[] {
+    return catalog ?? [USD_FALLBACK];
+}
+
+function find(value: Currency | string | null | undefined): CurrencyInfo | undefined {
+    if (!value || !catalog) return undefined;
+    return catalog.find((entry) => entry.code === value);
 }
 
 /** Symbol for a code, falling back to USD for unknown/legacy values. */
 export function currencySymbol(value: Currency | string | null | undefined): string {
-    return isCurrency(value) ? CURRENCY_SYMBOLS[value] : CURRENCY_SYMBOLS.USD;
+    return find(value)?.symbol ?? USD_FALLBACK.symbol;
 }
 
 /** Label for a code, falling back to USD for unknown/legacy values. */
 export function currencyLabel(value: Currency | string | null | undefined): string {
-    return isCurrency(value) ? CURRENCY_LABELS[value] : CURRENCY_LABELS.USD;
+    return find(value)?.label ?? USD_FALLBACK.label;
 }
 
 /** Inline (plural, lowercase) name for a code, falling back to USD. */
 export function currencyInlineName(value: Currency | string | null | undefined): string {
-    return isCurrency(value) ? CURRENCY_INLINE_NAMES[value] : CURRENCY_INLINE_NAMES.USD;
+    return find(value)?.inlineName ?? USD_FALLBACK.inlineName;
+}
+
+/** Test-only: clears the cached catalog and any in-flight request. */
+export function __resetCurrencyCacheForTests(): void {
+    catalog = null;
+    inFlight = null;
 }

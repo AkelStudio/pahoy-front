@@ -29,15 +29,29 @@ vi.mock("@/components/application/image-cropper/image-cropper", () => ({
     ),
 }));
 
+vi.mock("@/utils/api", async (importOriginal) => {
+    const actual = await importOriginal<typeof import("@/utils/api")>();
+    return { ...actual, api: vi.fn() };
+});
+
 vi.mock("@/utils/gig", async (importOriginal) => {
     const actual = await importOriginal<typeof import("@/utils/gig")>();
     return { ...actual, createGig: vi.fn() };
 });
 
 import { NuevaChambaScreen } from "@/pages/nueva-chamba-screen";
+import { api } from "@/utils/api";
+import { __resetCurrencyCacheForTests, loadCurrencies } from "@/utils/currency";
 import { createGig } from "@/utils/gig";
 
 const createGigMock = createGig as unknown as Mock;
+const apiMock = api as unknown as Mock;
+
+const CURRENCY_CATALOG = [
+    { code: "USD", label: "Dólar", symbol: "$", inlineName: "dólares" },
+    { code: "VES", label: "Bolívar", symbol: "Bs", inlineName: "bolívares" },
+    { code: "PEN", label: "Sol", symbol: "S/", inlineName: "soles" },
+];
 
 function renderScreen() {
     return render(
@@ -55,8 +69,11 @@ function selectPhoto(container: HTMLElement, file: File, slotLabel = "Principal"
 }
 
 describe("NuevaChambaScreen photo upload", () => {
-    beforeEach(() => {
+    beforeEach(async () => {
         vi.clearAllMocks();
+        __resetCurrencyCacheForTests();
+        apiMock.mockResolvedValue({ data: CURRENCY_CATALOG });
+        await loadCurrencies(true);
         (URL as unknown as { createObjectURL: () => string }).createObjectURL = vi.fn(
             () => "blob:mock",
         );

@@ -1,5 +1,23 @@
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi, type Mock } from "vitest";
+
+vi.mock("@/utils/api", () => ({ api: vi.fn() }));
+
+import { api } from "@/utils/api";
+import { __resetCurrencyCacheForTests, loadCurrencies } from "@/utils/currency";
 import { formatMoney } from "@/utils/money";
+
+const CATALOG = [
+    { code: "USD", label: "Dólar", symbol: "$", inlineName: "dólares" },
+    { code: "VES", label: "Bolívar", symbol: "Bs", inlineName: "bolívares" },
+    { code: "PEN", label: "Sol", symbol: "S/", inlineName: "soles" },
+];
+
+beforeEach(async () => {
+    vi.clearAllMocks();
+    __resetCurrencyCacheForTests();
+    (api as unknown as Mock).mockResolvedValue({ data: CATALOG });
+    await loadCurrencies(true);
+});
 
 describe("formatMoney", () => {
     it("groups thousands and prefixes the currency", () => {

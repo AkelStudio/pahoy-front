@@ -33,6 +33,7 @@ import { ThemeProvider } from "@/providers/theme-provider";
 import { api } from "@/utils/api";
 import { getAccessToken, onSessionEnded } from "@/utils/auth";
 import { initializeNativeApp, setupDeepLinkListener } from "@/utils/capacitor";
+import { loadCurrencies } from "@/utils/currency";
 import "@/styles/globals.css";
 
 const NAV_ROUTES = ["/home", "/search", "/contracts", "/messages", "/profile", "/gigs"];
@@ -157,20 +158,24 @@ function AnimatedRoutes() {
     );
 }
 
-createRoot(document.getElementById("root")!).render(
-    <StrictMode>
-        <ThemeProvider>
-            <BrowserRouter>
-                <RouteProvider>
-                    <OfflineIndicator />
-                    <div className="mx-auto max-w-[750px] pt-safe">
-                        <AnimatedRoutes />
-                    </div>
-                </RouteProvider>
-            </BrowserRouter>
-        </ThemeProvider>
-    </StrictMode>,
-);
+// Load the currency catalog before first paint so money always renders with the
+// correct symbol; `loadCurrencies` resolves with a USD fallback on failure.
+loadCurrencies().finally(() => {
+    createRoot(document.getElementById("root")!).render(
+        <StrictMode>
+            <ThemeProvider>
+                <BrowserRouter>
+                    <RouteProvider>
+                        <OfflineIndicator />
+                        <div className="mx-auto max-w-[750px] pt-safe">
+                            <AnimatedRoutes />
+                        </div>
+                    </RouteProvider>
+                </BrowserRouter>
+            </ThemeProvider>
+        </StrictMode>,
+    );
+});
 
 registerSW({
     onRegisteredSW(swUrl) {

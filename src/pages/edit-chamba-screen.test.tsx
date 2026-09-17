@@ -41,10 +41,17 @@ vi.mock("@/components/application/image-cropper/image-cropper", () => ({
 
 import { EditChambaScreen } from "@/pages/edit-chamba-screen";
 import { api } from "@/utils/api";
+import { __resetCurrencyCacheForTests, loadCurrencies } from "@/utils/currency";
 import { updateGig } from "@/utils/gig";
 
 const apiMock = api as unknown as Mock;
 const updateGigMock = updateGig as unknown as Mock;
+
+const CURRENCY_CATALOG = [
+    { code: "USD", label: "Dólar", symbol: "$", inlineName: "dólares" },
+    { code: "VES", label: "Bolívar", symbol: "Bs", inlineName: "bolívares" },
+    { code: "PEN", label: "Sol", symbol: "S/", inlineName: "soles" },
+];
 
 const gig = {
     id: "g1",
@@ -80,8 +87,11 @@ function selectPhoto(container: HTMLElement, file: File, slotLabel = "Principal"
 }
 
 describe("EditChambaScreen photo upload", () => {
-    beforeEach(() => {
+    beforeEach(async () => {
         vi.clearAllMocks();
+        __resetCurrencyCacheForTests();
+        apiMock.mockResolvedValue({ data: CURRENCY_CATALOG });
+        await loadCurrencies(true);
         apiMock.mockResolvedValue(gig);
         (URL as unknown as { createObjectURL: () => string }).createObjectURL = vi.fn(
             () => "blob:mock",

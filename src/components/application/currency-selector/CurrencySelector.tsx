@@ -1,5 +1,7 @@
+import { useEffect, useState } from "react";
+
 import type { Currency } from "@/types/common";
-import { CURRENCIES, CURRENCY_SYMBOLS } from "@/utils/currency";
+import { getCurrencies, loadCurrencies, type CurrencyInfo } from "@/utils/currency";
 
 interface CurrencySelectorProps {
     value: Currency;
@@ -11,7 +13,7 @@ interface CurrencySelectorProps {
 
 /**
  * Compact currency dropdown shown as the leading addon of the price input.
- * The visible text is the symbol; the option list carries the currency names.
+ * Options come from the cached backend catalog; the visible text is the symbol.
  */
 export function CurrencySelector({
     value,
@@ -19,6 +21,18 @@ export function CurrencySelector({
     disabled = false,
     label = "Moneda",
 }: CurrencySelectorProps) {
+    const [currencies, setCurrencies] = useState<CurrencyInfo[]>(() => getCurrencies());
+
+    useEffect(() => {
+        let active = true;
+        loadCurrencies().then((list) => {
+            if (active) setCurrencies(list);
+        });
+        return () => {
+            active = false;
+        };
+    }, []);
+
     return (
         <select
             aria-label={label}
@@ -27,9 +41,9 @@ export function CurrencySelector({
             onChange={(event) => onChange(event.target.value as Currency)}
             className="h-8 shrink-0 cursor-pointer rounded-md bg-transparent pl-1 text-sm font-semibold text-secondary outline-none disabled:cursor-not-allowed disabled:opacity-50"
         >
-            {CURRENCIES.map((option) => (
-                <option key={option} value={option}>
-                    {CURRENCY_SYMBOLS[option]}
+            {currencies.map((option) => (
+                <option key={option.code} value={option.code}>
+                    {option.symbol}
                 </option>
             ))}
         </select>
