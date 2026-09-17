@@ -21,8 +21,6 @@ interface ImageCropperProps {
     outputWidth?: number;
     /** Output height in pixels. */
     outputHeight?: number;
-    /** @deprecated Square shorthand for `outputWidth`/`outputHeight` (removed after call-site migration). */
-    outputSize?: number;
     /** Called with the cropped image blob. */
     onCropComplete: (blob: Blob) => void;
     /** Called when the user cancels. */
@@ -69,15 +67,14 @@ export function ImageCropper({
     aspect,
     outputWidth,
     outputHeight,
-    outputSize,
     onCropComplete,
     onCancel,
 }: ImageCropperProps) {
     const containerRef = useRef<HTMLDivElement>(null);
     const imgRef = useRef<HTMLImageElement>(null);
 
-    const targetWidth = outputWidth ?? outputSize ?? 400;
-    const targetHeight = outputHeight ?? outputSize ?? 400;
+    const targetWidth = outputWidth ?? 400;
+    const targetHeight = outputHeight ?? 400;
     const targetAspect = aspect && aspect > 0 ? aspect : targetWidth / targetHeight;
 
     const [imageLoaded, setImageLoaded] = useState(false);

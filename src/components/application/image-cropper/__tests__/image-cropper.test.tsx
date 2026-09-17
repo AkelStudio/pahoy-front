@@ -95,25 +95,6 @@ describe("ImageCropper", () => {
         expect(fillRect).toHaveBeenCalledWith(0, 0, 400, 400);
     });
 
-    it("still supports the deprecated square outputSize shorthand", async () => {
-        const onCropComplete = vi.fn();
-
-        render(
-            <ImageCropper
-                imageSrc="blob:mock"
-                outputSize={400}
-                onCropComplete={onCropComplete}
-                onCancel={vi.fn()}
-            />,
-        );
-
-        fireEvent.click(screen.getByRole("button", { name: "Recortar" }));
-
-        await waitFor(() => expect(onCropComplete).toHaveBeenCalledTimes(1));
-        expect(lastCanvas?.width).toBe(400);
-        expect(lastCanvas?.height).toBe(400);
-    });
-
     it("calls onCancel without exporting when cancelled", () => {
         const onCropComplete = vi.fn();
         const onCancel = vi.fn();

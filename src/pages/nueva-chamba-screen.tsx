@@ -10,6 +10,7 @@ import { ImageCropper } from "@/components/application/image-cropper/image-cropp
 import type { PriceType } from "@/types/common";
 import { ApiError } from "@/utils/api";
 import { createGig } from "@/utils/gig";
+import { GIG_IMAGE_CROP } from "@/utils/image";
 import { uploadFile } from "@/utils/media";
 
 interface ImageUploadSlotProps {
@@ -33,7 +34,7 @@ function ImageUploadSlot({ label, previewUrl, error, onClick, onRemove, hasImage
             <button
                 type="button"
                 onClick={onClick}
-                className={`flex aspect-square w-full items-center justify-center rounded-lg border border-dashed bg-primary transition-colors hover:border-brand ${error ? "border-error-primary" : "border-secondary"}`}
+                className={`flex aspect-video w-full items-center justify-center rounded-lg border border-dashed bg-primary transition-colors hover:border-brand ${error ? "border-error-primary" : "border-secondary"}`}
                 aria-label={`${hasImage ? "Reemplazar" : "Subir"} imagen ${label}`}
             >
                 {previewUrl ? (
@@ -109,53 +110,30 @@ export function NuevaChambaScreen() {
         };
     }, [frontImage.previewUrl, secondImage.previewUrl, thirdImage.previewUrl, cropperImageSrc]);
 
-    const validateImageDimensions = (file: File): Promise<{ valid: boolean; width: number; height: number }> => {
-        return new Promise((resolve) => {
-            const img = new Image();
-            img.onload = () => {
-                const valid = img.width >= 400 && img.width <= 2000 &&
-                            img.height >= 400 && img.height <= 2000;
-                resolve({ valid, width: img.width, height: img.height });
-                URL.revokeObjectURL(img.src);
-            };
-            img.onerror = () => resolve({ valid: false, width: 0, height: 0 });
-            img.src = URL.createObjectURL(file);
-        });
-    };
-
     const handleImageSlotClick = (target: 'front' | 'second' | 'third') => {
         setCropperTarget(target);
         fileInputRef.current?.click();
     };
 
-    const handleFileSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
         const file = e.target.files?.[0];
         if (!file || !cropperTarget) return;
 
-        // Check if file is an image
+        // Non-images cannot be cropped.
         if (!file.type.startsWith('image/')) {
-            const errorMsg = 'El archivo debe ser una imagen';
-            updateImageError(cropperTarget, errorMsg);
+            updateImageError(cropperTarget, 'El archivo debe ser una imagen');
+            e.target.value = "";
             return;
         }
 
-        // Validate dimensions
-        const { valid, width, height } = await validateImageDimensions(file);
-        if (!valid) {
-            const errorMsg = `La imagen debe tener entre 400x400 y 2000x2000 píxeles (actual: ${width}x${height})`;
-            updateImageError(cropperTarget, errorMsg);
-            return;
-        }
-
-        // Clear any previous error
+        // Any image opens the cropper; the cropped output is always accepted.
         updateImageError(cropperTarget, undefined);
 
-        // Open cropper
         const objectUrl = URL.createObjectURL(file);
         setCropperImageSrc(objectUrl);
         setShowCropper(true);
 
-        // Reset file input
+        // Reset file input so the same file can be re-selected.
         e.target.value = "";
     };
 
@@ -451,7 +429,7 @@ export function NuevaChambaScreen() {
             {showCropper && cropperImageSrc && (
                 <ImageCropper
                     imageSrc={cropperImageSrc}
-                    outputSize={400}
+                    {...GIG_IMAGE_CROP}
                     onCropComplete={handleCropComplete}
                     onCancel={handleCropCancel}
                 />

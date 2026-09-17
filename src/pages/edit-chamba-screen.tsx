@@ -11,6 +11,7 @@ import type { PriceType } from "@/types/common";
 import type { GigRetrieve } from "@/types/gig";
 import { api, ApiError } from "@/utils/api";
 import { setGigVersion, updateGig } from "@/utils/gig";
+import { GIG_IMAGE_CROP } from "@/utils/image";
 import { mediaUrl, uploadFile } from "@/utils/media";
 
 // --- Types ---
@@ -38,7 +39,7 @@ function ImageUploadSlot({ label, previewUrl, error, onClick, onRemove, hasImage
             <button
                 type="button"
                 onClick={onClick}
-                className={`flex aspect-square w-full items-center justify-center rounded-lg border border-dashed bg-primary transition-colors hover:border-brand ${error ? "border-error-primary" : "border-secondary"}`}
+                className={`flex aspect-video w-full items-center justify-center rounded-lg border border-dashed bg-primary transition-colors hover:border-brand ${error ? "border-error-primary" : "border-secondary"}`}
                 aria-label={`${hasImage ? "Reemplazar" : "Subir"} imagen ${label}`}
             >
                 {previewUrl ? (
@@ -155,39 +156,22 @@ export function EditChambaScreen() {
         };
     }, []);
 
-    const validateImageDimensions = (file: File): Promise<{ valid: boolean; width: number; height: number }> => {
-        return new Promise((resolve) => {
-            const img = new Image();
-            img.onload = () => {
-                const valid = img.width >= 400 && img.width <= 2000 && img.height >= 400 && img.height <= 2000;
-                resolve({ valid, width: img.width, height: img.height });
-                URL.revokeObjectURL(img.src);
-            };
-            img.onerror = () => resolve({ valid: false, width: 0, height: 0 });
-            img.src = URL.createObjectURL(file);
-        });
-    };
-
     const handleImageSlotClick = (target: "front" | "second" | "third") => {
         setCropperTarget(target);
         fileInputRef.current?.click();
     };
 
-    const handleFileSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
         const file = e.target.files?.[0];
         if (!file || !cropperTarget) return;
 
         if (!file.type.startsWith("image/")) {
             updateImageError(cropperTarget, "El archivo debe ser una imagen");
+            e.target.value = "";
             return;
         }
 
-        const { valid, width, height } = await validateImageDimensions(file);
-        if (!valid) {
-            updateImageError(cropperTarget, `La imagen debe tener entre 400x400 y 2000x2000 píxeles (actual: ${width}x${height})`);
-            return;
-        }
-
+        // Any image opens the cropper; the cropped output is always accepted.
         updateImageError(cropperTarget, undefined);
 
         const objectUrl = URL.createObjectURL(file);
@@ -531,7 +515,7 @@ export function EditChambaScreen() {
             {showCropper && cropperImageSrc && (
                 <ImageCropper
                     imageSrc={cropperImageSrc}
-                    outputSize={400}
+                    {...GIG_IMAGE_CROP}
                     onCropComplete={handleCropComplete}
                     onCancel={handleCropCancel}
                 />
