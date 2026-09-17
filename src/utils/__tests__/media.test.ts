@@ -34,7 +34,7 @@ describe("uploadFile", () => {
         expect(key).toBe("user/profile/key.png");
         expect(apiMock).toHaveBeenCalledWith("/media/presign", {
             method: "POST",
-            body: { contentType: "image/png", scope: "profile" },
+            body: { contentType: "image/png", scope: "profile", size: file.size },
         });
         expect(put).toHaveBeenCalledTimes(1);
         const [url, init] = put.mock.calls[0] as [string, RequestInit];

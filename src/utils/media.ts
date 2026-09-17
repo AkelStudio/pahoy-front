@@ -42,7 +42,7 @@ export async function uploadFile(file: Blob, scope: UploadScope): Promise<string
 
     const presign = await api<MediaPresignResponse>("/media/presign", {
         method: "POST",
-        body: { contentType: file.type, scope },
+        body: { contentType: file.type, scope, size: file.size },
     });
 
     const put = await fetch(presign.url, {
