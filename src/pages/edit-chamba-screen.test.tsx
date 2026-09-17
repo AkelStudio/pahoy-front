@@ -41,8 +41,10 @@ vi.mock("@/components/application/image-cropper/image-cropper", () => ({
 
 import { EditChambaScreen } from "@/pages/edit-chamba-screen";
 import { api } from "@/utils/api";
+import { updateGig } from "@/utils/gig";
 
 const apiMock = api as unknown as Mock;
+const updateGigMock = updateGig as unknown as Mock;
 
 const gig = {
     id: "g1",
@@ -109,5 +111,39 @@ describe("EditChambaScreen photo upload", () => {
 
         expect(screen.getByText("El archivo debe ser una imagen")).toBeInTheDocument();
         expect(screen.queryByTestId("crop-target")).not.toBeInTheDocument();
+    });
+
+    it("preselects the loaded hourly price type and keeps it when saved unchanged", async () => {
+        apiMock.mockResolvedValue({ ...gig, priceType: "Hourly" });
+        const { container } = renderScreen();
+
+        await waitFor(() =>
+            expect(screen.getByRole("button", { name: "Por hora" })).toHaveAttribute(
+                "aria-pressed",
+                "true",
+            ),
+        );
+
+        fireEvent.submit(container.querySelector("form") as HTMLFormElement);
+
+        await waitFor(() => expect(updateGigMock).toHaveBeenCalledTimes(1));
+        expect(updateGigMock.mock.calls[0][1]).toMatchObject({ priceType: "Hourly" });
+    });
+
+    it("sends the changed price type", async () => {
+        const { container } = renderScreen();
+
+        await waitFor(() =>
+            expect(screen.getByRole("button", { name: "Por servicio" })).toHaveAttribute(
+                "aria-pressed",
+                "true",
+            ),
+        );
+
+        fireEvent.click(screen.getByRole("button", { name: "Por hora" }));
+        fireEvent.submit(container.querySelector("form") as HTMLFormElement);
+
+        await waitFor(() => expect(updateGigMock).toHaveBeenCalledTimes(1));
+        expect(updateGigMock.mock.calls[0][1]).toMatchObject({ priceType: "Hourly" });
     });
 });

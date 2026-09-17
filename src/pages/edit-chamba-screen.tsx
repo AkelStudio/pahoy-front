@@ -7,9 +7,11 @@ import { Button } from "@/components/base/buttons/button";
 import { Input } from "@/components/base/input/input";
 import { TextArea } from "@/components/base/textarea/textarea";
 import { ImageCropper } from "@/components/application/image-cropper/image-cropper";
+import { PriceTypeSelector } from "@/components/application/price-type-selector/PriceTypeSelector";
 import type { PriceType } from "@/types/common";
 import type { GigRetrieve } from "@/types/gig";
 import { api, ApiError } from "@/utils/api";
+import { priceTypeUnit } from "@/utils/enums";
 import { setGigVersion, updateGig } from "@/utils/gig";
 import { GIG_IMAGE_CROP } from "@/utils/image";
 import { mediaUrl, uploadFile } from "@/utils/media";
@@ -87,7 +89,7 @@ export function EditChambaScreen() {
     const [name, setName] = useState("");
     const [description, setDescription] = useState("");
     const [price, setPrice] = useState("");
-    const priceType: PriceType = "Fixed";
+    const [priceType, setPriceType] = useState<PriceType>("Fixed");
     const [isActive, setIsActive] = useState(true);
     const [tags] = useState("");
     const [errors, setErrors] = useState<{
@@ -125,6 +127,7 @@ export function EditChambaScreen() {
             setDescription(gig.description);
             setPrice(gig.price);
             setIsActive(gig.isActive);
+            setPriceType(gig.priceType ?? "Fixed");
             setGigVersion(gig.id, gig.version);
 
             // Set existing image keys as previews
@@ -472,7 +475,16 @@ export function EditChambaScreen() {
                         }}
                         isRequired
                         isInvalid={!!errors.price}
-                        hint={errors.price || "En dólares, por servicio"}
+                        hint={errors.price || `En dólares, por ${priceTypeUnit(priceType)}`}
+                    />
+
+                    <PriceTypeSelector
+                        value={priceType}
+                        onChange={(value) => {
+                            setPriceType(value);
+                            if (errors.priceType) setErrors((prev) => ({ ...prev, priceType: undefined }));
+                        }}
+                        error={errors.priceType}
                     />
 
                     {/* Active toggle */}
