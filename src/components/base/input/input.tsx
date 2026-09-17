@@ -37,6 +37,8 @@ export interface InputBaseProps extends Omit<AriaInputProps, "size"> {
     groupRef?: Ref<HTMLDivElement>;
     /** Icon component to display on the left side of the input. */
     icon?: ComponentType<HTMLAttributes<HTMLOrSVGElement>>;
+    /** Interactive node rendered before the input (e.g. a currency selector). */
+    leadingAddon?: ReactNode;
 }
 
 export const InputBase = ({
@@ -49,6 +51,7 @@ export const InputBase = ({
     isDisabled,
     isRequired,
     icon: Icon,
+    leadingAddon,
     placeholder,
     wrapperClassName,
     tooltipClassName,
@@ -116,9 +119,13 @@ export const InputBase = ({
                 )
             }
         >
-            {/* Leading icon and Payment icon */}
-            {Icon && (
-                <Icon className={cx("pointer-events-none absolute text-fg-quaternary", sizes[inputSize].iconLeading, context?.iconClassName, iconClassName)} />
+            {/* Leading addon (interactive) or icon */}
+            {leadingAddon ? (
+                <div className="flex shrink-0 items-center pl-1.5">{leadingAddon}</div>
+            ) : (
+                Icon && (
+                    <Icon className={cx("pointer-events-none absolute text-fg-quaternary", sizes[inputSize].iconLeading, context?.iconClassName, iconClassName)} />
+                )
             )}
 
             {/* Input field */}
@@ -231,6 +238,7 @@ export interface InputProps
             | "ref"
             | "placeholder"
             | "icon"
+            | "leadingAddon"
             | "shortcut"
             | "tooltip"
             | "groupRef"
@@ -252,6 +260,7 @@ export const Input = ({
     size = "md",
     placeholder,
     icon: Icon,
+    leadingAddon,
     label,
     hint,
     shortcut,
@@ -284,6 +293,7 @@ export const Input = ({
                             size,
                             placeholder,
                             icon: Icon,
+                            leadingAddon,
                             shortcut,
                             iconClassName,
                             inputClassName,

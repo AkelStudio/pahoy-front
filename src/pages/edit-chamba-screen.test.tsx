@@ -146,4 +146,34 @@ describe("EditChambaScreen photo upload", () => {
         await waitFor(() => expect(updateGigMock).toHaveBeenCalledTimes(1));
         expect(updateGigMock.mock.calls[0][1]).toMatchObject({ priceType: "Hourly" });
     });
+
+    it("loads the gig currency and keeps it when saved unchanged", async () => {
+        apiMock.mockResolvedValue({ ...gig, currency: "VES" });
+        const { container } = renderScreen();
+
+        await waitFor(() =>
+            expect(screen.getByRole("combobox", { name: "Moneda" })).toHaveValue("VES"),
+        );
+
+        fireEvent.submit(container.querySelector("form") as HTMLFormElement);
+
+        await waitFor(() => expect(updateGigMock).toHaveBeenCalledTimes(1));
+        expect(updateGigMock.mock.calls[0][1]).toMatchObject({ currency: "VES" });
+    });
+
+    it("sends a newly selected currency", async () => {
+        const { container } = renderScreen();
+
+        await waitFor(() =>
+            expect(screen.getByRole("combobox", { name: "Moneda" })).toHaveValue("USD"),
+        );
+
+        fireEvent.change(screen.getByRole("combobox", { name: "Moneda" }), {
+            target: { value: "PEN" },
+        });
+        fireEvent.submit(container.querySelector("form") as HTMLFormElement);
+
+        await waitFor(() => expect(updateGigMock).toHaveBeenCalledTimes(1));
+        expect(updateGigMock.mock.calls[0][1]).toMatchObject({ currency: "PEN" });
+    });
 });

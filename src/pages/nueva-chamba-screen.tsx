@@ -6,10 +6,12 @@ import { useNavigate } from "react-router";
 import { Button } from "@/components/base/buttons/button";
 import { Input } from "@/components/base/input/input";
 import { TextArea } from "@/components/base/textarea/textarea";
+import { CurrencySelector } from "@/components/application/currency-selector/CurrencySelector";
 import { ImageCropper } from "@/components/application/image-cropper/image-cropper";
 import { PriceTypeSelector } from "@/components/application/price-type-selector/PriceTypeSelector";
-import type { PriceType } from "@/types/common";
+import type { Currency, PriceType } from "@/types/common";
 import { ApiError } from "@/utils/api";
+import { currencyInlineName } from "@/utils/currency";
 import { priceTypeUnit } from "@/utils/enums";
 import { createGig } from "@/utils/gig";
 import { GIG_IMAGE_CROP } from "@/utils/image";
@@ -23,12 +25,6 @@ interface ImageUploadSlotProps {
     onRemove: () => void;
     hasImage: boolean;
 }
-
-const DollarIcon = ({ className }: { className?: string }) => (
-    <span aria-hidden="true" className={`text-md text-tertiary ${className ?? ""}`}>
-        $
-    </span>
-);
 
 function ImageUploadSlot({ label, previewUrl, error, onClick, onRemove, hasImage }: ImageUploadSlotProps) {
     return (
@@ -79,6 +75,7 @@ export function NuevaChambaScreen() {
     const [description, setDescription] = useState("");
     const [price, setPrice] = useState("");
     const [priceType, setPriceType] = useState<PriceType>("Fixed");
+    const [currency, setCurrency] = useState<Currency>("USD");
     const [isActive] = useState(true);
     const [tags] = useState("");
     const [errors, setErrors] = useState<{
@@ -86,6 +83,7 @@ export function NuevaChambaScreen() {
         description?: string;
         price?: string;
         priceType?: string;
+        currency?: string;
         isActive?: string;
         tags?: string;
         _general?: string;
@@ -233,6 +231,7 @@ export function NuevaChambaScreen() {
             description: description.trim(),
             price: price.trim(),
             priceType,
+            currency,
             isActive,
         };
         const parsedTags = tags
@@ -280,6 +279,9 @@ export function NuevaChambaScreen() {
                 }
                 if (fe.priceType) {
                     newErrors.priceType = fe.priceType[0];
+                }
+                if (fe.currency) {
+                    newErrors.currency = fe.currency[0];
                 }
                 if (fe.isActive) {
                     newErrors.isActive = fe.isActive[0];
@@ -398,15 +400,23 @@ export function NuevaChambaScreen() {
                         placeholder="15"
                         type="number"
                         size="lg"
-                        icon={DollarIcon}
+                        leadingAddon={
+                            <CurrencySelector
+                                value={currency}
+                                onChange={(value) => {
+                                    setCurrency(value);
+                                    if (errors.currency) setErrors((prev) => ({ ...prev, currency: undefined }));
+                                }}
+                            />
+                        }
                         value={price}
                         onChange={(value) => {
                             setPrice(value);
                             if (errors.price) setErrors((prev) => ({ ...prev, price: undefined }));
                         }}
                         isRequired
-                        isInvalid={!!errors.price}
-                        hint={errors.price || `En dólares, por ${priceTypeUnit(priceType)}`}
+                        isInvalid={!!errors.price || !!errors.currency}
+                        hint={errors.price || errors.currency || `En ${currencyInlineName(currency)}, por ${priceTypeUnit(priceType)}`}
                     />
 
                     <PriceTypeSelector

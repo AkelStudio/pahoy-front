@@ -56,6 +56,7 @@ function selectPhoto(container: HTMLElement, file: File, slotLabel = "Principal"
 
 describe("NuevaChambaScreen photo upload", () => {
     beforeEach(() => {
+        vi.clearAllMocks();
         (URL as unknown as { createObjectURL: () => string }).createObjectURL = vi.fn(
             () => "blob:mock",
         );
@@ -132,5 +133,29 @@ describe("NuevaChambaScreen photo upload", () => {
             priceType: "Hourly",
             price: "100",
         });
+    });
+
+    it("defaults to USD and submits the selected currency", async () => {
+        renderScreen();
+
+        expect(screen.getByRole("combobox", { name: "Moneda" })).toHaveValue("USD");
+        expect(screen.getByText("En dólares, por servicio")).toBeInTheDocument();
+
+        fireEvent.change(screen.getByLabelText(/¿Qué ofreces\?/), { target: { value: "Aire" } });
+        fireEvent.change(screen.getByLabelText(/Cuéntalo con detalle/), {
+            target: { value: "Detalle" },
+        });
+        fireEvent.change(screen.getByLabelText(/Precio/), { target: { value: "100" } });
+
+        fireEvent.change(screen.getByRole("combobox", { name: "Moneda" }), {
+            target: { value: "VES" },
+        });
+        expect(screen.getByText("En bolívares, por servicio")).toBeInTheDocument();
+
+        const form = document.querySelector("form") as HTMLFormElement;
+        fireEvent.submit(form);
+
+        await waitFor(() => expect(createGigMock).toHaveBeenCalledTimes(1));
+        expect(createGigMock.mock.calls[0][0]).toMatchObject({ currency: "VES" });
     });
 });

@@ -1,55 +1,37 @@
 import type { Currency } from "@/types/common";
-import { CURRENCIES, CURRENCY_LABELS, CURRENCY_SYMBOLS } from "@/utils/currency";
+import { CURRENCIES, CURRENCY_SYMBOLS } from "@/utils/currency";
 
 interface CurrencySelectorProps {
     value: Currency;
     onChange: (value: Currency) => void;
     disabled?: boolean;
-    error?: string;
+    /** Accessible label, default "Moneda". */
     label?: string;
 }
 
 /**
- * Controlled currency selector shared by the gig create/edit screens.
- * Options and labels come from `utils/currency` so the list stays in one place.
+ * Compact currency dropdown shown as the leading addon of the price input.
+ * The visible text is the symbol; the option list carries the currency names.
  */
 export function CurrencySelector({
     value,
     onChange,
     disabled = false,
-    error,
     label = "Moneda",
 }: CurrencySelectorProps) {
     return (
-        <div className="flex flex-col gap-1.5">
-            <span className="text-sm font-medium text-secondary">{label}</span>
-            <div
-                className="flex flex-wrap gap-2"
-                role="group"
-                aria-label={label}
-                aria-invalid={error ? true : undefined}
-            >
-                {CURRENCIES.map((option) => {
-                    const isSelected = value === option;
-                    return (
-                        <button
-                            key={option}
-                            type="button"
-                            disabled={disabled}
-                            aria-pressed={isSelected}
-                            onClick={() => onChange(option)}
-                            className={`min-w-[30%] flex-1 rounded-lg px-3 py-2.5 text-sm font-semibold transition-colors ${
-                                isSelected
-                                    ? "bg-brand-solid text-white shadow-xs"
-                                    : "bg-primary text-secondary ring-1 ring-primary ring-inset hover:bg-primary_hover"
-                            } disabled:cursor-not-allowed disabled:opacity-50`}
-                        >
-                            {CURRENCY_LABELS[option]} ({CURRENCY_SYMBOLS[option]})
-                        </button>
-                    );
-                })}
-            </div>
-            {error && <span className="text-sm text-error-primary">{error}</span>}
-        </div>
+        <select
+            aria-label={label}
+            disabled={disabled}
+            value={value}
+            onChange={(event) => onChange(event.target.value as Currency)}
+            className="h-8 shrink-0 cursor-pointer rounded-md bg-transparent pl-1 text-sm font-semibold text-secondary outline-none disabled:cursor-not-allowed disabled:opacity-50"
+        >
+            {CURRENCIES.map((option) => (
+                <option key={option} value={option}>
+                    {CURRENCY_SYMBOLS[option]}
+                </option>
+            ))}
+        </select>
     );
 }
