@@ -41,7 +41,7 @@ describe("Bug Condition: useReverseGeocode retries and blank display on failure"
         //
         // Key: we pass a NEW object each time (same values, different reference)
         // to simulate what happens in real components where coordinates are derived
-        // from state/props and recreated on each render (e.g. fromGeoJSON(userData.location))
+        // from state/props and recreated on each render (e.g. fromLocation(userData.location))
         const { useReverseGeocode } = await import("@/hooks/use-reverse-geocode");
 
         const { result, rerender } = renderHook(
@@ -68,7 +68,7 @@ describe("Bug Condition: useReverseGeocode retries and blank display on failure"
         fetchMock.mockClear();
 
         // Re-render with a NEW object with same coordinate values
-        // In real-world usage, fromGeoJSON() creates a new object each render
+        // In real-world usage, fromLocation() creates a new object each render
         // React's useEffect sees a new dependency reference → re-runs the effect
         rerender({ latitude: -12.0553, longitude: -77.0311 });
 

@@ -27,55 +27,68 @@ vi.mock("react-router", () => ({
     useParams: () => ({ id: "test-gig-id" }),
 }));
 
-// Mock the api utility
-vi.mock("@/utils/api", () => ({
-    api: vi.fn().mockImplementation((path: string) => {
-        if (path.includes("/api/auth/user/")) {
-            return Promise.resolve({
-                username: "testuser",
-                email: "test@test.com",
-                location: `SRID=4326;POINT (${TEST_COORDS.longitude} ${TEST_COORDS.latitude})`,
-            });
-        }
-        if (path.includes("/api/profile/retrieve/")) {
-            return Promise.resolve({
-                first_name: "Test",
-                last_name: "User",
-                profile_pic: null,
-            });
-        }
-        if (path.includes("/api/gigs/search/")) {
-            return Promise.resolve({ results: [] });
-        }
-        if (path.includes("/api/gigs/retrieve/")) {
-            return Promise.resolve({
-                id: "test-gig-id",
-                talent: "t1",
-                name: "Test Gig",
-                description: "A test gig",
-                price: 50,
-                is_active: true,
-                tags: [],
-                created_at: "2024-01-01",
-                updated_at: "2024-01-01",
-                price_type: "Fijo",
-                talent_info: {
-                    first_name: "Talent",
-                    last_name: "Person",
-                    bio: "I do things",
-                    location: {
-                        type: "Point",
-                        coordinates: [TEST_COORDS.longitude, TEST_COORDS.latitude],
+// Mock the api utility (v1 paths + camelCase shapes)
+vi.mock("@/utils/api", async (importOriginal) => {
+    const actual = await importOriginal<typeof import("@/utils/api")>();
+    return {
+        ...actual,
+        api: vi.fn().mockImplementation((path: string) => {
+            if (path === "/auth/user") {
+                return Promise.resolve({
+                    id: "user-1",
+                    username: "testuser",
+                    email: "test@test.com",
+                    version: 1,
+                    location: [TEST_COORDS.longitude, TEST_COORDS.latitude],
+                });
+            }
+            if (path === "/profile/retrieve") {
+                return Promise.resolve({
+                    id: "profile-1",
+                    firstName: "Test",
+                    lastName: "User",
+                    profilePic: null,
+                    version: 1,
+                });
+            }
+            if (path.startsWith("/gigs/search")) {
+                return Promise.resolve({ data: [], meta: { page: 1, pageSize: 20, total: 0, totalPages: 0 } });
+            }
+            if (path.startsWith("/gigs/my-gigs")) {
+                return Promise.resolve({ data: [], meta: { page: 1, pageSize: 20, total: 0, totalPages: 0 } });
+            }
+            if (path.startsWith("/gigs/retrieve/")) {
+                return Promise.resolve({
+                    id: "test-gig-id",
+                    talentId: "t1",
+                    name: "Test Gig",
+                    description: "A test gig",
+                    price: "50",
+                    priceType: "Fixed",
+                    isActive: true,
+                    tags: [],
+                    createdAt: "2024-01-01",
+                    updatedAt: "2024-01-01",
+                    version: 1,
+                    gigFrontImg: null,
+                    gigSecondImg: null,
+                    gigThirdImg: null,
+                    talentInfo: {
+                        firstName: "Talent",
+                        lastName: "Person",
+                        bio: "I do things",
+                        profilePic: null,
+                        location: [TEST_COORDS.longitude, TEST_COORDS.latitude],
                     },
-                },
-            });
-        }
-        if (path.includes("/api/reviews/list/")) {
-            return Promise.resolve({ results: [] });
-        }
-        return Promise.resolve({});
-    }),
-}));
+                });
+            }
+            if (path.startsWith("/reviews/list")) {
+                return Promise.resolve({ data: [], meta: { page: 1, pageSize: 20, total: 0, totalPages: 0 } });
+            }
+            return Promise.resolve({});
+        }),
+    };
+});
 
 // Mock untitledui icons to avoid import issues
 vi.mock("@untitledui/icons", () => ({
@@ -88,6 +101,8 @@ vi.mock("@untitledui/icons", () => ({
     Star01: (props: Record<string, unknown>) => React.createElement("span", props),
     ShieldTick: (props: Record<string, unknown>) => React.createElement("span", props),
     MessageChatCircle: (props: Record<string, unknown>) => React.createElement("span", props),
+    Edit02: (props: Record<string, unknown>) => React.createElement("span", props),
+    XClose: (props: Record<string, unknown>) => React.createElement("span", props),
 }));
 
 // Mock motion
@@ -97,6 +112,8 @@ vi.mock("motion/react", () => ({
             React.createElement("div", { ...props, ref }, children as React.ReactNode),
         ),
     },
+    AnimatePresence: ({ children }: { children: React.ReactNode }) =>
+        React.createElement(React.Fragment, null, children),
 }));
 
 // Mock carousel
