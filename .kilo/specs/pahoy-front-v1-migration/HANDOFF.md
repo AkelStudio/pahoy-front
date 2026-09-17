@@ -1,14 +1,15 @@
 # Handoff — `/v1` frontend migration
 
-**Purpose:** resume the SDD execution in a fresh session. Read this first, then
-`requirements.md`, `design.md`, `tasks.md`, `environment.md` in this folder.
+**Purpose:** record the completed SDD execution of the `/v1` migration. Read the
+siblings `requirements.md`, `design.md`, `tasks.md`, `environment.md` for detail.
 
-**Last updated:** 2026-09-16 (after T20).
+**Last updated:** 2026-09-17 (after T24 — feature complete).
 
 ## Status
 
-- **Branch:** `api-migration` · **HEAD:** `6db594d` · **working tree:** clean except this untracked file.
-- **Progress:** T01–T20 complete; **next is T21**.
+- **Branch:** `api-migration` · **HEAD:** `2bb8051` (this handoff commit follows).
+- **Progress:** **T01–T24 complete**. `npm run build`, `npm run test` (30 files /
+  208 tests), and the Capacitor debug APK all pass.
 - **Plan/spec:** `.kilo/specs/pahoy-front-v1-migration/` + `.kilo/plans/pahoy-front-v1-migration.md`.
 - Authority for the API contract: `../pahoy-backend/docs/frontend-integration.md`,
   `../pahoy-backend/docs/adr/*`, `../pahoy-backend/docs/openapi.json`.
@@ -39,31 +40,49 @@
 | `ccffd7a` | T18 Socket.IO client (`realtime.ts`, session-clear hook) |
 | `e9b70e2` | T19 `use-chat-messages` cursor + realtime send |
 | `6db594d` | T20 chat typing/presence wiring |
+| `4380bca` | docs: track this handoff |
+| `b95eed8` | T21 contracts list/detail on `/v1` |
+| `b063a53` | T22 legacy cleanup (shims, GeoJSON, dead code) |
+| `277a7e0` | T23 test-suite updates (suite fully green) |
+| `2bb8051` | T24 README + Android debug build |
 
-## Next task — T21 (Contracts list/detail migration)
+## Verification (T24)
 
-- **Goal:** enriched list + username-less detail on `/v1`.
-- **Files:** `src/hooks/use-contracts-list.ts`, `src/pages/contracts-list.tsx`,
-  `src/pages/contract-detail.tsx`, `src/hooks/use-contract-detail.ts`.
-- **Do:** envelope `{data,meta}` + English statuses; `gigName`/`gigFrontImage`/
-  `counterparty*`; detail drops `client_username`/`talent_username` (use
-  `talentInfo` + counterparty); timeline/index maps to English; `gigId`; 204
-  delete/update helpers with `If-Match` if surfaced (OQ-F7).
-- **Note:** T17 already migrated `use-contract-detail.ts` and adapted
-  `contract-detail.tsx` to v1 types; T21 now mainly owns `use-contracts-list.ts`
-  + `contracts-list.tsx`, plus any remaining detail polish.
-- **Verify:** list + detail render; status colors/timeline correct; build passes.
+- `npm run build` — tsc + vite, clean.
+- `npm run test` — **30 files / 208 tests passing, 0 failures**; no test references
+  `/api/`, `fromGeoJSON`, `apiMultipart`, `validateToken`, or `legacy-chat`.
+- `npm run cap:build` — `BUILD SUCCESSFUL`, `android/app/build/outputs/apk/debug/app-debug.apk`.
+- Live smoke probe against the local backend passed: register → profile onboarding
+  (`onboardingComplete`) → location OCC (`428` without `If-Match`, `412` stale,
+  `200` success) → gig create/update (OCC) → `my-gigs` → search → contract
+  create/accept → change password → re-login with the new password → logout.
+  Earlier task probes covered toggle, chat cursor/socket, typing/presence,
+  contracts list/retrieve, and gateway refresh/reconnect.
+- PWA (`vite.config.ts`): the only `runtimeCaching` rule is `method: "GET"` on
+  `/\/v1\/(gigs|profile|skills|contracts|reviews|talents|chat)\/.*/`; `/v1/auth/*`
+  and non-GET are excluded. Cache name `v1-api-cache` matches `clearApiCache()`.
 
-### Remaining tasks after T21
+## Legacy cleanup result (T22)
 
-- **T22** legacy cleanup — **no `apiMultipart` call sites remain**, so delete the
-  shim; also `validateToken`, `types/legacy-chat.ts`, `PaginatedResponse`, the
-  legacy `_general` branches, and `src/hooks/USE_CHAT_MESSAGES_IMPLEMENTATION.md`.
-- **T23** test-suite updates (fix `use-current-user` + `use-reverse-geocode`);
-  **T24** Android build + docs.
-- Note: T17 contracts/confirmation/card/detail; T18 `utils/realtime.ts`;
-  T19 `use-chat-messages` + `utils/chat.ts`; T20 typing/presence.
-- See `tasks.md` for exact steps/verify per task.
+Removed: `apiMultipart`, `validateToken`, `getToken`/`setToken`/`clearToken`
+aliases, `fromGeoJSON` (replaced by `fromLocation`), `toApiPriceType`, Spanish
+price-type state, `types/legacy-chat.ts`, `PaginatedResponse`, and
+`src/hooks/USE_CHAT_MESSAGES_IMPLEMENTATION.md`. `gig-overview` now creates rooms
+via `/v1/chat/rooms/create` with an `Idempotency-Key`.
+
+## Open gaps / decisions to remember
+
+- **OQ-F9** no TOTP status read endpoint → local `pahoy_totp_enabled` hint only.
+- **OQ-F10 (needs a backend/deployment decision):** `presign` is PUT-only and the
+  bucket is private; `profilePic`/`Gig.*Img`/message `attachment` are raw storage
+  **keys**, so persisted media cannot render as `<img src>`. Uploads preview via a
+  local object URL. Needs public read/CDN or a GET presign.
+- **OQ-F7:** contract update/delete (204, `If-Match`) helpers exist at the API
+  level but are not surfaced in the UI yet; the contract-detail cancel button is
+  still inert.
+- `/auth/user` always returns `location: null` (by design); `/gigs/search` 422s when
+  the caller has no location. `PATCH /auth/update-location` takes `{latitude,longitude}`.
+- Gig image clearing sends `""` (update schema accepts strings, not null).
 
 ## Environment (details in `environment.md`)
 
@@ -84,45 +103,23 @@ pnpm --filter @pahoy/gateway dev    # :4001
 - Postgres is on host **5433** (not 5432); MinIO bucket `pahoy` (private).
 - Frontend `.env.local` (git-ignored): `VITE_API_URL=http://localhost:4000`,
   `VITE_SOCKET_URL=http://localhost:4001`.
-- 2FA test account: `/tmp/kilo/2fa-account.json` (first two recovery codes consumed).
+- Android: JDK 21, `ANDROID_HOME=/home/magneto/Android/Sdk`.
 
-## Open gaps / decisions to remember
+## Working conventions (used during the migration)
 
-- **OQ-F9** no TOTP status read endpoint → local `pahoy_totp_enabled` hint only.
-- **OQ-F10 (needs a backend/deployment decision):** `presign` is PUT-only and the
-  bucket is private; `profilePic`/`Gig.*Img` are raw storage **keys**, so persisted
-  images cannot render as `<img src>`. T13 previews only the fresh upload via an
-  object URL. Needs public read/CDN or a GET presign.
-- `/auth/user` always returns `location: null` (by design); `/gigs/search` 422s when
-  the caller has no location. `PATCH /auth/update-location` takes `{latitude,longitude}`.
-- Auth responses no longer leak internal refresh fields (backend `763d401`, ADR 0010).
-- Gig image clearing sends `""` (update schema accepts strings, not null).
+1. One task at a time: implement → verify → commit.
+2. Angular Conventional Commits (`feat(scope): …`) with `-` bullet bodies.
+3. Verify every task with `npm run build` + focused unit tests.
+4. Live probes live temporarily in `src/utils/__tests__/_t<NN>.integration.test.ts`,
+   guarded by `describe.skipIf(!API_BASE.startsWith("http://localhost:4000"))`, and
+   are deleted before committing.
+5. OCC helpers: `src/utils/{user-location,profile,gig}.ts`; contract writes in
+   `src/utils/contract.ts` with `useIdempotencyKey()`; realtime in
+   `src/utils/realtime.ts`.
 
-## Working conventions (match these when resuming)
+## Suggested next actions
 
-1. **One task at a time.** Implement → verify → propose the commit → **wait for the
-   user's approval** → commit. Never commit a task unprompted.
-2. **Commit style:** Angular Conventional Commits (`feat(scope): …`) with a short
-   body of `-` bullets. Stage only the task's files.
-3. **Verify every task:** `npm run build` (tsc + vite) and the focused unit tests.
-4. **Live integration pattern:** write a temporary
-   `src/utils/__tests__/_t<NN>.integration.test.ts` that exercises the real local
-   backend, run it, then **delete it before committing** (guarded by
-   `describe.skipIf(!API_BASE.startsWith("http://localhost:4000"))`).
-5. **Keep the suite baseline:** tests live in `src/**`; vitest excludes `.kilo/**`
-   (Agent Manager worktrees are full repo copies). Baseline after T17 is **6
-   pre-existing failures** in 2 files — `use-current-user.test.ts` (4) and
-   `use-reverse-geocode.consumer-bug.test.tsx` (2) — to be fixed in T23.
-   (`contract-card.test.tsx` was migrated in T17 and passes.) Do not add new
-   failures; when a source change flips a legacy assertion, update that
-   assertion minimally.
-6. **OCC helpers** live in `src/utils/{user-location,profile,gig}.ts`; contract
-   writes in `src/utils/contract.ts` with the `useIdempotencyKey()` hook. Reuse
-   them rather than calling `api` directly for writes.
-
-## Suggested first actions in the new session
-
-1. Read this file + `tasks.md` T21.
-2. Start the backend (`environment.md` §3) and confirm
-   `curl -s localhost:4000/v1/health/ready`.
-3. Execute T21, then propose the commit for approval.
+1. Decide **OQ-F10** (public/CDN read or GET presign) so persisted media renders.
+2. Surface contract cancel/update (OQ-F7) if product wants it.
+3. Optional: consume `/v1/talents/search` and `/v1/reviews/my-reviews` if new UI is
+   needed; both are available and typed but not currently surfaced.
