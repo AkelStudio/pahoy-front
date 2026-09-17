@@ -34,7 +34,7 @@ function ImageUploadSlot({ label, previewUrl, error, onClick, onRemove, hasImage
             <button
                 type="button"
                 onClick={onClick}
-                className={`flex aspect-video w-full items-center justify-center rounded-lg border border-dashed bg-primary transition-colors hover:border-brand ${error ? "border-error-primary" : "border-secondary"}`}
+                className={`flex aspect-square w-full items-center justify-center rounded-lg border border-dashed bg-primary transition-colors hover:border-brand ${error ? "border-error-primary" : "border-secondary"}`}
                 aria-label={`${hasImage ? "Reemplazar" : "Subir"} imagen ${label}`}
             >
                 {previewUrl ? (

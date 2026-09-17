@@ -47,7 +47,7 @@ beforeEach(() => {
 });
 
 describe("ImageCropper", () => {
-    it("exports a 1600x900 JPEG over a white background for the gig preset", async () => {
+    it("exports a 1600x900 JPEG over a white background for a rectangular target", async () => {
         const onCropComplete = vi.fn();
 
         render(
@@ -72,6 +72,27 @@ describe("ImageCropper", () => {
             drawImage.mock.invocationCallOrder[0],
         );
         expect(onCropComplete.mock.calls[0][0]).toBeInstanceOf(Blob);
+    });
+
+    it("exports a 1280x1280 square for the gig preset", async () => {
+        const onCropComplete = vi.fn();
+
+        render(
+            <ImageCropper
+                imageSrc="blob:mock"
+                outputWidth={1280}
+                outputHeight={1280}
+                onCropComplete={onCropComplete}
+                onCancel={vi.fn()}
+            />,
+        );
+
+        fireEvent.click(screen.getByRole("button", { name: "Recortar" }));
+
+        await waitFor(() => expect(onCropComplete).toHaveBeenCalledTimes(1));
+        expect(lastCanvas?.width).toBe(1280);
+        expect(lastCanvas?.height).toBe(1280);
+        expect(fillRect).toHaveBeenCalledWith(0, 0, 1280, 1280);
     });
 
     it("exports a 400x400 square for the profile preset", async () => {

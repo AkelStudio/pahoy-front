@@ -87,7 +87,7 @@ describe("EditChambaScreen photo upload", () => {
         (URL as unknown as { revokeObjectURL: () => void }).revokeObjectURL = vi.fn();
     });
 
-    it("opens the wide cropper for any image, without a dimension rejection", async () => {
+    it("opens the square cropper for any image, without a dimension rejection", async () => {
         const { container } = renderScreen();
         await waitFor(() =>
             expect(container.querySelector('input[type="file"]')).not.toBeNull(),
@@ -95,7 +95,7 @@ describe("EditChambaScreen photo upload", () => {
 
         selectPhoto(container, new File(["x"], "photo.jpg", { type: "image/jpeg" }));
 
-        expect(screen.getByTestId("crop-target")).toHaveTextContent("1600x900");
+        expect(screen.getByTestId("crop-target")).toHaveTextContent("1280x1280");
         expect(screen.queryByText(/2000x2000/)).not.toBeInTheDocument();
     });
 

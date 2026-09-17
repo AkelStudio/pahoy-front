@@ -10,10 +10,10 @@ import {
 } from "@/utils/image";
 
 describe("crop presets", () => {
-    it("defines a wide gig preset and a square profile preset", () => {
-        expect(GIG_IMAGE_CROP.aspect).toBeCloseTo(16 / 9);
-        expect(GIG_IMAGE_CROP.outputWidth).toBe(1600);
-        expect(GIG_IMAGE_CROP.outputHeight).toBe(900);
+    it("defines a square gig preset and a square profile preset", () => {
+        expect(GIG_IMAGE_CROP.aspect).toBe(1);
+        expect(GIG_IMAGE_CROP.outputWidth).toBe(1280);
+        expect(GIG_IMAGE_CROP.outputHeight).toBe(1280);
 
         expect(PROFILE_IMAGE_CROP.aspect).toBe(1);
         expect(PROFILE_IMAGE_CROP.outputWidth).toBe(400);

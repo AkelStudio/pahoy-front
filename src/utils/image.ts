@@ -14,11 +14,11 @@ export interface CropPreset {
     outputHeight: number;
 }
 
-/** Gig photos: wide, matches the 16:9 carousel. */
+/** Gig photos: square upload, shown in a rectangular preview (center-cropped). */
 export const GIG_IMAGE_CROP: CropPreset = {
-    aspect: 16 / 9,
-    outputWidth: 1600,
-    outputHeight: 900,
+    aspect: 1,
+    outputWidth: 1280,
+    outputHeight: 1280,
 };
 
 /** Profile/avatar photos: square, unchanged behavior. */
