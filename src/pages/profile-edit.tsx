@@ -12,6 +12,7 @@ import type { User } from "@/types/user";
 import { fromLocation } from "@/utils/coordinates";
 import { api, ApiError } from "@/utils/api";
 import { mediaUrl, uploadFile } from "@/utils/media";
+import { PROFILE_IMAGE_CROP } from "@/utils/image";
 import { updateProfile } from "@/utils/profile";
 
 export function ProfileEdit() {
@@ -354,7 +355,7 @@ export function ProfileEdit() {
             {showCropper && cropperImageSrc && (
                 <ImageCropper
                     imageSrc={cropperImageSrc}
-                    outputSize={400}
+                    {...PROFILE_IMAGE_CROP}
                     onCropComplete={handleCropComplete}
                     onCancel={handleCropCancel}
                 />

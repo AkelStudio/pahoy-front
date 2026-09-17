@@ -11,6 +11,7 @@ import { Label } from "@/components/base/input/label";
 import { ImageCropper } from "@/components/application/image-cropper/image-cropper";
 import type { Profile } from "@/types/profile";
 import { api, ApiError } from "@/utils/api";
+import { PROFILE_IMAGE_CROP } from "@/utils/image";
 import { uploadFile } from "@/utils/media";
 import { updateProfile } from "@/utils/profile";
 import { updateUserLocation } from "@/utils/user-location";
@@ -469,7 +470,7 @@ export function CompleteProfile() {
             {showCropper && cropperImageSrc && (
                 <ImageCropper
                     imageSrc={cropperImageSrc}
-                    outputSize={400}
+                    {...PROFILE_IMAGE_CROP}
                     onCropComplete={handleCropComplete}
                     onCancel={handleCropCancel}
                 />
