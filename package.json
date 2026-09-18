@@ -3,6 +3,9 @@
     "version": "0.0.0",
     "type": "module",
     "private": true,
+    "overrides": {
+        "tar": "^7.5.22"
+    },
     "scripts": {
         "dev": "vite",
         "build": "tsc -b && vite build",
