@@ -5,7 +5,10 @@ import { defineConfig } from "vite";
 import { VitePWA } from "vite-plugin-pwa";
 
 export default defineConfig({
-    base: "./",
+    // Absolute base: S3/CloudFront serve the SPA from the root and Capacitor
+    // serves `dist` at https://localhost. A relative "./" breaks deep links
+    // (e.g. /contracts/:id) because assets would resolve under the route path.
+    base: "/",
     plugins: [
         react(),
         tailwindcss(),
