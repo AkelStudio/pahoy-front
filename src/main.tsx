@@ -178,9 +178,19 @@ loadCurrencies().finally(() => {
 });
 
 registerSW({
-    onRegisteredSW(swUrl) {
+    immediate: true,
+    onRegisteredSW(swUrl, registration) {
         if (import.meta.env.DEV) {
             console.log("[SW] Registered:", swUrl);
+        }
+        // Long-lived sessions can sit on a stale precache; poll for a new build.
+        if (registration) {
+            setInterval(
+                () => {
+                    void registration.update().catch(() => undefined);
+                },
+                60 * 60 * 1000,
+            );
         }
     },
     onRegisterError(error) {
@@ -189,3 +199,14 @@ registerSW({
         }
     },
 });
+
+// `autoUpdate` activates the new worker (skipWaiting + clientsClaim); reload
+// once it takes control so the tab never keeps running a stale bundle.
+if (typeof navigator !== "undefined" && "serviceWorker" in navigator) {
+    let hasReloadedForNewWorker = false;
+    navigator.serviceWorker.addEventListener("controllerchange", () => {
+        if (hasReloadedForNewWorker) return;
+        hasReloadedForNewWorker = true;
+        window.location.reload();
+    });
+}
