@@ -1,4 +1,4 @@
-import type { Contract, CreateContractPayload } from "@/types/contract";
+import type { Contract, ContractUpdatePayload, CreateContractPayload } from "@/types/contract";
 import { api } from "@/utils/api";
 import { newIdempotencyKey } from "@/utils/ids";
 
@@ -33,5 +33,21 @@ export async function acceptContract(
         method: "PATCH",
         ifMatch: version,
         idempotencyKey,
+    });
+}
+
+/**
+ * Update a proposal's price/type (OCC). Pass the contract's current `version`
+ * so a stale edit returns 412 instead of overwriting someone else's change.
+ */
+export async function updateContract(
+    contractId: string,
+    version: number,
+    payload: ContractUpdatePayload,
+): Promise<Contract> {
+    return api<Contract>(`/contracts/update/${contractId}`, {
+        method: "PATCH",
+        body: payload,
+        ifMatch: version,
     });
 }

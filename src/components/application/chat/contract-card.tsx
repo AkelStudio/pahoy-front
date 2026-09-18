@@ -3,6 +3,7 @@ import { useNavigate } from "react-router";
 import { FileCode01 } from "@untitledui/icons";
 import { Badge } from "@/components/base/badges/badges";
 import { Button } from "@/components/base/buttons/button";
+import { ContractEditModal } from "@/components/application/chat/contract-edit-modal";
 import type { ContractStatus } from "@/types/common";
 import type { Contract } from "@/types/contract";
 import { api } from "@/utils/api";
@@ -51,6 +52,7 @@ export function ContractCard({
   const [contract, setContract] = useState<Contract | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [isEditOpen, setIsEditOpen] = useState(false);
   const formattedTime = formatMessageTimestamp(timestamp);
   const navigate = useNavigate();
 
@@ -70,35 +72,17 @@ export function ContractCard({
   }, [contractId]);
 
   useEffect(() => {
-    // If this is talent's own message, don't fetch contract details
-    if (isOwnMessage && !isClient) {
-      setIsLoading(false);
-      return;
-    }
-
-    // Fetch contract details only if client is viewing
+    // Everyone with access can review the contract, including the sender.
     fetchContract();
-  }, [contractId, isClient, isOwnMessage, fetchContract]);
+  }, [fetchContract]);
 
-  // Talent sent it: render "Contrato enviado" in brand-red, right-aligned
-  if (isOwnMessage && !isClient) {
-    return (
-      <div className="flex justify-end gap-2">
-        <div className="flex flex-col gap-1">
-          <div className="flex justify-end">
-            <span className="text-sm font-semibold text-brand-red">
-              Contrato enviado
-            </span>
-          </div>
-          <div className="flex justify-end">
-            <span className="text-xs text-tertiary">{formattedTime}</span>
-          </div>
-        </div>
-      </div>
-    );
-  }
+  const isSender = isOwnMessage;
+  const isProposal = contract?.status === "Proposal";
 
-  // Client viewing: show contract card with details, left-aligned
+  const handleUpdated = (updated: Contract) => {
+    setContract(updated);
+  };
+
   return (
     <div className="flex justify-start gap-2">
       <div className="flex w-full max-w-sm flex-col gap-3 rounded-2xl border border-neutral-200 bg-white p-4 shadow-xs">
@@ -108,7 +92,9 @@ export function ContractCard({
             <FileCode01 className="size-5 text-brand-600" />
           </div>
           <div className="flex-1">
-            <h3 className="text-sm font-semibold text-primary">Contrato</h3>
+            <h3 className="text-sm font-semibold text-primary">
+              {isSender && isProposal ? "Propuesta de contrato" : "Contrato"}
+            </h3>
           </div>
         </div>
 
@@ -173,18 +159,46 @@ export function ContractCard({
 
             {/* Action buttons */}
             <div className="flex flex-col gap-2">
-              <Button
-                type="button"
-                color="secondary"
-                size="md"
-                className="w-full text-sm"
-                isDisabled={contract.status !== "Proposal"}
-                onClick={() =>
-                  navigate(`/contracts/${contractId}/confirm`)
-                }
-              >
-                Ver contrato
-              </Button>
+              {isSender ? (
+                <>
+                  {isProposal && (
+                    <Button
+                      type="button"
+                      color="primary"
+                      size="md"
+                      className="w-full text-sm"
+                      onClick={() => setIsEditOpen(true)}
+                    >
+                      Editar propuesta
+                    </Button>
+                  )}
+                  <Button
+                    type="button"
+                    color="secondary"
+                    size="md"
+                    className="w-full text-sm"
+                    onClick={() => navigate(`/contracts/${contractId}`)}
+                  >
+                    Ver contrato
+                  </Button>
+                </>
+              ) : (
+                <Button
+                  type="button"
+                  color="secondary"
+                  size="md"
+                  className="w-full text-sm"
+                  onClick={() =>
+                    navigate(
+                      isClient && isProposal
+                        ? `/contracts/${contractId}/confirm`
+                        : `/contracts/${contractId}`,
+                    )
+                  }
+                >
+                  {isClient && isProposal ? "Aceptar contrato" : "Ver contrato"}
+                </Button>
+              )}
             </div>
           </>
         )}
@@ -194,6 +208,15 @@ export function ContractCard({
           <span className="text-xs text-tertiary">{formattedTime}</span>
         </div>
       </div>
+
+      {contract && (
+        <ContractEditModal
+          isOpen={isEditOpen}
+          onClose={() => setIsEditOpen(false)}
+          onUpdated={handleUpdated}
+          contract={contract}
+        />
+      )}
     </div>
   );
 }

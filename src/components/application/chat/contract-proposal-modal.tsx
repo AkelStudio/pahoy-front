@@ -10,6 +10,7 @@ import { api, ApiError } from "@/utils/api";
 import { createContract } from "@/utils/contract";
 import { currencyLabel, currencySymbol } from "@/utils/currency";
 import { newIdempotencyKey, newMessageId } from "@/utils/ids";
+import { getSocket, sendSocketMessage } from "@/utils/realtime";
 
 export interface ContractProposalModalProps {
     isOpen: boolean;
@@ -89,23 +90,42 @@ export function ContractProposalModal({ isOpen, onClose, onSuccess, roomId, gig 
             );
             createKey.reset();
 
-            // Step 2: Send chat message with the contract id + a fresh message id
-            try {
-                const message = await api<Message>(`/chat/rooms/${roomId}/messages`, {
+            // Step 2: Send the chat message that references the contract.
+            // Prefer the socket so the gateway fans out `message:new` to both
+            // participants; REST is the fallback (sender-only until a refetch).
+            const content = "Propuesta de contrato enviada";
+            const messageId = newMessageId();
+            const sendRest = () =>
+                api<Message>(`/chat/rooms/${roomId}/messages`, {
                     method: "POST",
                     idempotencyKey: newIdempotencyKey(),
-                    body: {
-                        content: "Propuesta de contrato enviada",
-                        contract: contract.id,
-                        messageId: newMessageId(),
-                    },
+                    body: { content, contract: contract.id, messageId },
                 });
+
+            try {
+                let message: Message;
+                if (getSocket().connected) {
+                    try {
+                        message = (
+                            await sendSocketMessage({
+                                messageId,
+                                roomId,
+                                content,
+                                contractId: contract.id,
+                            })
+                        ).message;
+                    } catch {
+                        message = await sendRest();
+                    }
+                } else {
+                    message = await sendRest();
+                }
 
                 onSuccess(message);
                 onClose();
             } catch {
-                // Contract was created but message failed — close anyway.
-                // Message will appear once realtime/refetch lands.
+                // Contract was created but the message failed — close anyway;
+                // the proposal is still reachable from the contracts list.
                 onClose();
             }
         } catch (err) {

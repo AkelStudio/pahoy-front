@@ -6,7 +6,7 @@ vi.mock("@/utils/api", async (importOriginal) => {
 });
 
 import { api } from "@/utils/api";
-import { acceptContract, createContract } from "@/utils/contract";
+import { acceptContract, createContract, updateContract } from "@/utils/contract";
 
 const apiMock = api as unknown as Mock;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -41,6 +41,16 @@ describe("contract writes", () => {
             method: "PATCH",
             ifMatch: 4,
             idempotencyKey: "key-2",
+        });
+    });
+
+    it("updateContract PATCHes price/type with the version as If-Match", async () => {
+        await updateContract("c1", 3, { price: "200", priceType: "Hourly" });
+
+        expect(apiMock).toHaveBeenCalledWith("/contracts/update/c1", {
+            method: "PATCH",
+            body: { price: "200", priceType: "Hourly" },
+            ifMatch: 3,
         });
     });
 });

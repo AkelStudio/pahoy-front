@@ -43,6 +43,7 @@ export function ChatConversation() {
     hasOlderMessages,
     loadOlderMessages,
     sendMessage,
+    appendMessage,
     isSending,
     sendError,
   } = useChatMessages(roomId!, { senderId: currentUser?.id });
@@ -334,9 +335,11 @@ export function ChatConversation() {
         <ContractProposalModal
           isOpen={isContractModalOpen}
           onClose={() => setIsContractModalOpen(false)}
-          onSuccess={() => {
+          onSuccess={(message) => {
+            // Show the contract message immediately; the socket also fans out
+            // `message:new` to the counterparty when connected.
+            appendMessage(message);
             setIsContractModalOpen(false);
-            // Message will appear on next poll cycle from useChatMessages
           }}
           roomId={roomId!}
           gig={{

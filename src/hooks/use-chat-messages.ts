@@ -31,6 +31,8 @@ export interface UseChatMessagesReturn {
     hasOlderMessages: boolean;
     loadOlderMessages: () => void;
     sendMessage: (content: string, attachment?: File) => Promise<boolean>;
+    /** Insert/replace a message locally (e.g. a REST-created contract message). */
+    appendMessage: (message: Message) => void;
     isSending: boolean;
     sendError: string | null;
 }
@@ -83,6 +85,15 @@ export function useChatMessages(
     const removeById = useCallback((id: string) => {
         messagesById.current.delete(id);
     }, []);
+
+    /** Upsert a message returned by an action outside the socket stream. */
+    const appendMessage = useCallback(
+        (message: Message) => {
+            upsert(message);
+            updateUI();
+        },
+        [upsert, updateUI],
+    );
 
     // Initial load + realtime subscription.
     useEffect(() => {
@@ -262,6 +273,7 @@ export function useChatMessages(
         hasOlderMessages,
         loadOlderMessages,
         sendMessage,
+        appendMessage,
         isSending,
         sendError,
     };

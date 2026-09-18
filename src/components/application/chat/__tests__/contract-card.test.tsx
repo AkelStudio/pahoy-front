@@ -47,15 +47,38 @@ describe("ContractCard", () => {
     vi.clearAllMocks();
   });
 
-  it("renders 'Contrato enviado' when talent sent it (isOwnMessage && !isClient)", () => {
+  it("renders the proposal details and an edit action for the sender", async () => {
+    (api.api as any).mockResolvedValueOnce({ ...mockContract, status: "Proposal" });
+
     renderCard({ isOwnMessage: true, isClient: false });
 
-    expect(screen.getByText("Contrato enviado")).toBeInTheDocument();
-    expect(screen.getByText("Contrato enviado")).toHaveClass("text-brand-red");
+    await waitFor(() => {
+      expect(screen.getByText("Propuesta de contrato")).toBeInTheDocument();
+    });
+    expect(screen.getByText("$18")).toBeInTheDocument();
+    expect(screen.getByText("Editar propuesta")).toBeInTheDocument();
+    expect(screen.getByText("Ver contrato")).toBeInTheDocument();
   });
 
-  it("displays timestamp when talent sent contract", () => {
+  it("hides the edit action for the sender once the proposal is not editable", async () => {
+    (api.api as any).mockResolvedValueOnce(mockContract); // Active
+
     renderCard({ isOwnMessage: true, isClient: false });
+
+    await waitFor(() => {
+      expect(screen.getByText("$18")).toBeInTheDocument();
+    });
+    expect(screen.queryByText("Editar propuesta")).not.toBeInTheDocument();
+  });
+
+  it("displays timestamp for the sender", async () => {
+    (api.api as any).mockResolvedValueOnce(mockContract);
+
+    renderCard({ isOwnMessage: true, isClient: false });
+
+    await waitFor(() => {
+      expect(screen.getByText("$18")).toBeInTheDocument();
+    });
 
     // Should show formatted timestamp
     const timestamps = screen.getAllByText(/\d{2}\/\d{2}\/\d{4}|Hace|Ahora/);
@@ -126,13 +149,16 @@ describe("ContractCard", () => {
     });
   });
 
-  it("does not fetch contract when talent sent it", () => {
+  it("fetches the contract when the sender views it", async () => {
     (api.api as any).mockResolvedValueOnce(mockContract);
 
     renderCard({ isOwnMessage: true, isClient: false });
 
-    // Should NOT call api
-    expect(api.api).not.toHaveBeenCalled();
+    await waitFor(() => {
+      expect(api.api).toHaveBeenCalledWith(
+        "/contracts/retrieve/contract-123",
+      );
+    });
   });
 
   it("displays 'Ver contrato' button", async () => {
