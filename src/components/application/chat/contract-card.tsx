@@ -5,7 +5,7 @@ import { Badge } from "@/components/base/badges/badges";
 import { Button } from "@/components/base/buttons/button";
 import { ContractEditModal } from "@/components/application/chat/contract-edit-modal";
 import type { ContractStatus } from "@/types/common";
-import type { Contract } from "@/types/contract";
+import type { Contract, ContractDetail } from "@/types/contract";
 import { api } from "@/utils/api";
 import { formatMessageTimestamp } from "@/utils/chat";
 import { contractStatusLabel, priceTypeUnit } from "@/utils/enums";
@@ -49,7 +49,7 @@ export function ContractCard({
   timestamp,
   gigName,
 }: ContractCardProps) {
-  const [contract, setContract] = useState<Contract | null>(null);
+  const [contract, setContract] = useState<ContractDetail | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [isEditOpen, setIsEditOpen] = useState(false);
@@ -60,7 +60,7 @@ export function ContractCard({
     try {
       setIsLoading(true);
       setError(null);
-      const data = await api<Contract>(
+      const data = await api<ContractDetail>(
         `/contracts/retrieve/${contractId}`,
       );
       setContract(data);
@@ -80,7 +80,8 @@ export function ContractCard({
   const isProposal = contract?.status === "Proposal";
 
   const handleUpdated = (updated: Contract) => {
-    setContract(updated);
+    // The update endpoint returns the plain contract; keep the client profile.
+    setContract((prev) => (prev ? { ...prev, ...updated } : prev));
   };
 
   return (
@@ -130,6 +131,17 @@ export function ContractCard({
               <div>
                 <p className="text-sm font-semibold text-primary">{gigName}</p>
               </div>
+            )}
+
+            {/* Counterparty client (shown to the talent, who sends proposals) */}
+            {!isClient && contract.client && (
+              <p className="text-xs text-tertiary">
+                Cliente:{" "}
+                {[contract.client.firstName, contract.client.lastName]
+                  .filter(Boolean)
+                  .join(" ")
+                  .trim() || "Cliente"}
+              </p>
             )}
 
             {/* Price and type */}

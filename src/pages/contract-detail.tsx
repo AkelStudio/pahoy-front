@@ -91,6 +91,11 @@ export function ContractDetailPage() {
     const isGigOwner = currentUser && gig ? currentUser.profileId === gig.talentId : false;
     const showCancelButton = isGigOwner && (contract.status === "Active" || contract.status === "Confirmed");
 
+    const clientName = contract.client
+        ? [contract.client.firstName, contract.client.lastName].filter(Boolean).join(" ").trim()
+        : "";
+    const clientDisplayName = clientName || "Cliente";
+
     return (
         <div className="flex min-h-dvh flex-col bg-white">
             {/* Header */}
@@ -196,11 +201,19 @@ export function ContractDetailPage() {
 
                         {/* Client */}
                         <div className="flex items-center gap-3">
-                            <div className="flex size-10 items-center justify-center rounded-full bg-neutral-100 text-sm font-semibold text-tertiary">
-                                C
-                            </div>
+                            {contract.client?.profilePic ? (
+                                <img
+                                    src={mediaUrl(contract.client.profilePic)}
+                                    alt={clientDisplayName}
+                                    className="size-10 rounded-full object-cover"
+                                />
+                            ) : (
+                                <div className="flex size-10 items-center justify-center rounded-full bg-neutral-100 text-sm font-semibold text-tertiary">
+                                    {(clientDisplayName[0] ?? "C").toUpperCase()}
+                                </div>
+                            )}
                             <div className="flex flex-1 flex-col">
-                                <span className="text-sm font-medium text-primary">Cliente</span>
+                                <span className="text-sm font-medium text-primary">{clientDisplayName}</span>
                                 <span className="text-xs text-tertiary">Cliente</span>
                             </div>
                         </div>

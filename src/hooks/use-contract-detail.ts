@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
-import type { Contract } from "@/types/contract";
+import type { ContractDetail } from "@/types/contract";
 import type { GigRetrieve } from "@/types/gig";
 import { api, ApiError } from "@/utils/api";
 
 export interface UseContractDetailReturn {
-  contract: Contract | null;
+  contract: ContractDetail | null;
   gig: GigRetrieve | null;
   isLoading: boolean;
   error: string | null;
@@ -25,7 +25,7 @@ export interface UseContractDetailReturn {
  * - Other errors → "Error de conexión"
  */
 export function useContractDetail(contractId: string): UseContractDetailReturn {
-  const [contract, setContract] = useState<Contract | null>(null);
+  const [contract, setContract] = useState<ContractDetail | null>(null);
   const [gig, setGig] = useState<GigRetrieve | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -47,7 +47,7 @@ export function useContractDetail(contractId: string): UseContractDetailReturn {
 
     try {
       // Fetch contract
-      const contractData = await api<Contract>(
+      const contractData = await api<ContractDetail>(
         `/contracts/retrieve/${contractId}`,
         { signal: controller.signal },
       );

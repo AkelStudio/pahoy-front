@@ -23,6 +23,19 @@ export interface ContractListItem extends Contract {
     counterpartyProfilePic: string | null;
 }
 
+/** Client profile attached to `GET /v1/contracts/retrieve/:id`. */
+export interface ContractClientInfo {
+    firstName: string | null;
+    lastName: string | null;
+    profilePic: string | null;
+    kycVerified: boolean;
+}
+
+/** Detailed contract (retrieve) — includes the assigned client, if any. */
+export interface ContractDetail extends Contract {
+    client: ContractClientInfo | null;
+}
+
 export interface CreateContractPayload {
     gig: string;
     price?: string;

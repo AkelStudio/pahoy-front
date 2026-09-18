@@ -71,6 +71,20 @@ describe("ContractCard", () => {
     expect(screen.queryByText("Editar propuesta")).not.toBeInTheDocument();
   });
 
+  it("shows the client name to the sender when the contract has a client", async () => {
+    (api.api as any).mockResolvedValueOnce({
+      ...mockContract,
+      status: "Active",
+      client: { firstName: "Ana", lastName: "Pérez", profilePic: null, kycVerified: false },
+    });
+
+    renderCard({ isOwnMessage: true, isClient: false });
+
+    await waitFor(() => {
+      expect(screen.getByText(/Ana Pérez/)).toBeInTheDocument();
+    });
+  });
+
   it("displays timestamp for the sender", async () => {
     (api.api as any).mockResolvedValueOnce(mockContract);
 
