@@ -17,6 +17,9 @@ export default defineConfig({
             devOptions: { enabled: false },
             workbox: {
                 globPatterns: ["**/*.{js,css,html,png,svg,ico}"],
+                // Drop precache entries from previous builds so a stale
+                // `index.html` cannot outlive the hashed assets it references.
+                cleanupOutdatedCaches: true,
                 runtimeCaching: [
                     {
                         // `/v1` read-only cache. Auth (`/v1/auth/*`), media presigns,
