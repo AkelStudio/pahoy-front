@@ -33,7 +33,24 @@ jobs:
           audience: sts.amazonaws.com
 
       - name: Deploy to S3
-        run: aws s3 sync dist/ s3://${{ secrets.S3_BUCKET }} --delete
+        run: |
+          # Hashed build output is immutable: cache for a year and prune removed
+          # files. `--delete` also drops old hashed assets/workbox chunks.
+          aws s3 sync dist/ s3://${{ secrets.S3_BUCKET }} --delete \
+            --cache-control "public, max-age=31536000, immutable"
+
+          # Entry points keep unhashed names, so they must always revalidate or
+          # clients keep serving an old index.html that points at deleted assets.
+          aws s3 cp dist/index.html s3://${{ secrets.S3_BUCKET }}/index.html \
+            --cache-control "no-cache"
+          aws s3 cp dist/sw.js s3://${{ secrets.S3_BUCKET }}/sw.js \
+            --cache-control "no-cache"
+          aws s3 cp dist/manifest.webmanifest s3://${{ secrets.S3_BUCKET }}/manifest.webmanifest \
+            --cache-control "no-cache"
+          if [ -f dist/registerSW.js ]; then
+            aws s3 cp dist/registerSW.js s3://${{ secrets.S3_BUCKET }}/registerSW.js \
+              --cache-control "no-cache"
+          fi
 
       - name: Invalidate CloudFront
         run: |
