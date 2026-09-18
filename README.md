@@ -40,6 +40,9 @@ The app talks to the `pahoy-backend` **`/v1`** API and a Socket.IO gateway. Copy
 Local development uses `pahoy-backend` at `:4000` (REST) and `:4001` (gateway).
 See `.kilo/specs/pahoy-front-v1-migration/environment.md` for the full runbook.
 
+In the deployed environment both origins are `https://api.pahoy.online` (REST
+under `/v1`, Socket.IO under `/socket.io`); see [Deployment](#deployment).
+
 ## Scripts
 
 | Command | Description |
@@ -51,6 +54,21 @@ See `.kilo/specs/pahoy-front-v1-migration/environment.md` for the full runbook.
 | `npm run cap:sync` | Copy the web build into the Capacitor Android project |
 | `npm run cap:build` | Build + sync + assemble a debug Android APK |
 | `npm run cap:open` | Open the Android project in Android Studio |
+
+## Deployment
+
+The SPA is hosted at **https://app.pahoy.online** via S3 + CloudFront
+(provisioned by `pahoy-infra`). `.github/workflows/deploy-frontend.yml` runs on
+push to `main`:
+
+1. `npm ci && npm run build` with `VITE_API_URL`, `VITE_SOCKET_URL` (both
+   `https://api.pahoy.online`) and `VITE_API_PREFIX=/v1`.
+2. Assume the AWS role via GitHub OIDC.
+3. `aws s3 sync dist/ s3://$S3_BUCKET --delete`, then invalidate CloudFront `/*`.
+
+Repository secrets: `AWS_ROLE_ARN` (`PaHoyGitHubActionsFrontendRoleArn`),
+`S3_BUCKET` (`PaHoySpaBucketName`), `CLOUDFRONT_DISTRIBUTION_ID`
+(`PaHoyCloudFrontDistributionId`), `VITE_API_URL`, `VITE_SOCKET_URL`.
 
 ## Project Structure
 
