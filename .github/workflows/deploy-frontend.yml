@@ -23,6 +23,8 @@ jobs:
       - run: npm run build
         env:
           VITE_API_URL: ${{ secrets.VITE_API_URL }}
+          VITE_SOCKET_URL: ${{ secrets.VITE_SOCKET_URL }}
+          VITE_API_PREFIX: /v1
 
       - uses: aws-actions/configure-aws-credentials@v4
         with:
