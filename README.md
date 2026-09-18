@@ -26,6 +26,31 @@ npm run dev
 
 Open [http://localhost:5173](http://localhost:5173) in your browser.
 
+### Docker (optional)
+
+Start the dev server without installing Node locally:
+
+```bash
+docker compose up --build   # first run / after dependency changes
+docker compose up           # http://localhost:5173
+docker compose down         # stop (keeps the node_modules volume)
+docker compose down -v      # stop and drop the node_modules volume
+```
+
+The container pins **Node 24.10.0** (matching CI) and runs the same `npm run dev`
+server with HMR. Source is bind-mounted; dependencies live in a named volume, so
+the host `node_modules` is never required or modified. The defaults point at the
+local backend (`http://localhost:4000` REST, `http://localhost:4001` gateway) and
+can be overridden via `.env` or shell variables (`VITE_API_URL`,
+`VITE_SOCKET_URL`, `VITE_API_PREFIX`, `FRONTEND_PORT`). On Docker Desktop
+(macOS/Windows), set `CHOKIDAR_USEPOLLING=true` if HMR stops firing.
+
+The backend still runs from its own compose file:
+
+```bash
+docker compose -f ../pahoy-backend/infra/docker-compose.yml up --build
+```
+
 ## Environment
 
 The app talks to the `pahoy-backend` **`/v1`** API and a Socket.IO gateway. Copy

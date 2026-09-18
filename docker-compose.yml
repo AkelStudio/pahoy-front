@@ -1,0 +1,39 @@
+# Local development stack for the Pa·Hoy SPA.
+#
+#   docker compose up --build     # first run / after dependency changes
+#   docker compose up             # http://localhost:5173
+#   docker compose down           # stop (keeps the node_modules volume)
+#   docker compose down -v        # stop and drop the node_modules volume
+#
+# The backend runs separately:
+#   docker compose -f ../pahoy-backend/infra/docker-compose.yml up --build
+# and the defaults below already point at its REST (:4000) and gateway (:4001)
+# origins.
+
+name: pahoy-front
+
+services:
+  frontend:
+    build:
+      context: .
+      dockerfile: Dockerfile.dev
+    init: true
+    tty: true
+    ports:
+      - "${FRONTEND_PORT:-5173}:5173"
+    environment:
+      # VITE_* values are compiled into the client bundle, so they must be
+      # reachable from the host browser (not the compose network).
+      VITE_API_URL: ${VITE_API_URL:-http://localhost:4000}
+      VITE_SOCKET_URL: ${VITE_SOCKET_URL:-http://localhost:4001}
+      VITE_API_PREFIX: ${VITE_API_PREFIX:-/v1}
+      # Set to `true` on Docker Desktop (macOS/Windows) if HMR stops firing.
+      CHOKIDAR_USEPOLLING: ${CHOKIDAR_USEPOLLING:-}
+    volumes:
+      # Bind the source for HMR, but keep container-installed dependencies in a
+      # volume so the host tree (and its node_modules) is never touched.
+      - .:/app
+      - frontend-node-modules:/app/node_modules
+
+volumes:
+  frontend-node-modules:

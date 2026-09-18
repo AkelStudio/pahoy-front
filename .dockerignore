@@ -1,0 +1,10 @@
+node_modules
+dist
+android
+.git
+.github
+.kilo
+*.log
+.env
+.env.*
+!.env.example

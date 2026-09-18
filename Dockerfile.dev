@@ -1,0 +1,17 @@
+# Local development image for the Pa·Hoy SPA (not used for deployment; the
+# production bundle is built by .github/workflows/deploy-frontend.yml).
+FROM node:24.10.0-bookworm-slim
+
+WORKDIR /app
+
+# Install dependencies first so this layer is cached across rebuilds.
+COPY package.json package-lock.json ./
+RUN npm ci
+
+# Source is bind-mounted at runtime for HMR; this COPY only keeps the image
+# usable on its own (e.g. `docker build` / `docker run` without a mount).
+COPY . .
+
+EXPOSE 5173
+
+CMD ["npm", "run", "dev", "--", "--host", "0.0.0.0", "--port", "5173"]
