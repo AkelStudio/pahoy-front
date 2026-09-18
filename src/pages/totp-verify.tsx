@@ -14,7 +14,10 @@ const CODE_LENGTH = 6;
 
 export function TotpVerify() {
     const navigate = useNavigate();
-    const tempToken = getPendingTotpToken();
+    // Capture the token once. Clearing the module-level token on success must
+    // not re-render this screen into the "no token" redirect, which would
+    // override the post-verification navigation back to /login.
+    const [tempToken] = useState(() => getPendingTotpToken());
     const [code, setCode] = useState("");
     const [recoveryCode, setRecoveryCode] = useState("");
     const [useRecovery, setUseRecovery] = useState(false);
