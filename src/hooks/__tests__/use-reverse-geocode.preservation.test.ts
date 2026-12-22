@@ -12,7 +12,7 @@
  * - The geocodeCache prevents duplicate fetches for already-resolved coordinates
  */
 import { act, renderHook } from "@testing-library/react";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 describe("Preservation: Successful geocoding behavior unchanged", () => {
